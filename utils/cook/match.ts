@@ -69,7 +69,8 @@ export interface CookLine {
 function lineFor(status: IngredientStatus, item: PantryItem | undefined): CookLine {
   if (!item) return { status, item_id: null, qty: '1', include: false };
   const qty = status.ingredient.qty;
-  const wanted = qty && qty.unit === item.unit ? qty.amount : 1;
+  // A recipe saves a zero or blank amount as no amount: used, but too little to deduct.
+  const wanted = !qty ? 0 : qty.unit === item.unit ? qty.amount : 1;
   const inStock = item.amount > 0;
   return {
     status,

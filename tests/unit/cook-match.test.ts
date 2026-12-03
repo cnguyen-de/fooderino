@@ -133,6 +133,11 @@ describe('planning the cook sheet', () => {
     expect(line).toMatchObject({ item_id: 'milk', qty: '2', include: true });
   });
 
+  it('pre-fills zero for an ingredient the recipe gives no amount, such as a pinch of salt', () => {
+    const [line] = planCook([ing('Salt')], pantry([item('salt', 'Salt')]));
+    expect(line).toMatchObject({ item_id: 'salt', qty: '0', include: true });
+  });
+
   it('never reads 500 g as 500 items', () => {
     const [line] = planCook([ing('Flour', 500, 'gram')], pantry([item('flour', 'Flour')]));
     expect(line).toMatchObject({ item_id: 'flour', qty: '1', include: true });

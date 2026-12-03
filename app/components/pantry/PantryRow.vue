@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { House, Minus, Plus, Square } from 'lucide-vue-next';
+import { House, Minus, Plus, ShoppingCart, Square } from 'lucide-vue-next';
 import type { PantryItem } from '~~/types/pantry';
 import { formatAmount, oneUse } from '~~/utils/pantry';
 const props = defineProps<{
@@ -10,8 +10,9 @@ const props = defineProps<{
   qty?: number;
 }>();
 const atHome = computed(() => formatAmount(props.item.amount, props.item.unit));
+const listed = computed(() => formatAmount(props.item.to_buy, props.item.unit));
 const oneTap = computed(() => formatAmount(oneUse(props.item.amount, props.item.unit), props.item.unit));
-defineEmits<{ edit: []; action: []; add: [] }>();
+defineEmits<{ edit: []; action: []; add: []; list: [] }>();
 </script>
 <template>
   <div
@@ -44,21 +45,13 @@ defineEmits<{ edit: []; action: []; add: [] }>();
     <Button
       v-else-if="adding"
       variant="ghost"
-      class="h-8 min-w-10 shrink-0 gap-0.5 px-2 py-0 text-xs text-primary hover:bg-primary/10 hover:text-primary"
+      size="icon"
+      class="size-8 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
       :aria-label="`List ${item.name}`"
       @click="$emit('action')"
-      ><Plus class="size-3" aria-hidden="true" />List</Button
-    >
+      ><Plus class="size-4" aria-hidden="true"
+    /></Button>
     <template v-else>
-      <Button
-        v-if="item.amount <= 0"
-        variant="ghost"
-        size="xs"
-        class="shrink-0 text-xs text-primary hover:bg-primary/10 hover:text-primary"
-        :aria-label="`List ${item.name}`"
-        @click="$emit('action')"
-        >List</Button
-      >
       <div class="flex shrink-0 items-center">
         <Button
           variant="ghost"
@@ -83,6 +76,18 @@ defineEmits<{ edit: []; action: []; add: [] }>();
           ><Plus class="size-4" aria-hidden="true"
         /></Button>
       </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        class="relative size-8 shrink-0 hover:bg-primary/10 hover:text-primary"
+        :class="item.amount <= 0 || item.to_buy > 0 ? 'text-primary' : 'text-muted-foreground'"
+        :aria-label="`Add ${item.name} to the shopping list${item.to_buy > 0 ? `, ${listed} listed` : ''}`"
+        @click="$emit('list')"
+        ><ShoppingCart class="size-4" aria-hidden="true" /><span
+          v-if="item.to_buy > 0"
+          class="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-primary"
+          aria-hidden="true"
+      /></Button>
     </template>
   </div>
 </template>

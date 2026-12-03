@@ -22,6 +22,10 @@
 -- The legacy logs table is readable with the anon key, emails included.
 -- Legacy writes are frozen by now, so close it until drop-legacy.sql.
 alter table public.logs enable row level security;
+-- public.users is also readable and writable with the anon key, emails included,
+-- and nothing reads it now. The signup trigger handle_new_user runs as its
+-- owner, so it still inserts with no policy.
+alter table if exists public.users enable row level security;
 
 -- Rows for a person with no auth.users row yet are claimed when they first
 -- sign in. Created before the census so a signup during the run is claimed.

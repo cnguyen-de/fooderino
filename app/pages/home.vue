@@ -6,6 +6,7 @@ import {
   Archive,
   Bath,
   Box,
+  Check,
   ChevronDown,
   DoorOpen,
   Plus,
@@ -53,15 +54,18 @@ const quickPicks = computed(() => {
   return [...picks, ...candidates.slice(0, 10 - picks.length).map(({ item }) => item)];
 });
 const oneTap = (item: PantryItem) => formatAmount(oneUse(item.amount, item.unit), item.unit);
-function use(item: PantryItem, bin = false) {
-  return act(() => (bin ? ops.bin(item.id) : ops.useUp(item.id)), `${bin ? 'Binned' : 'Used'} ${item.name}`);
+function use(item: PantryItem) {
+  return act(() => ops.useUp(item.id), `Used ${item.name}`);
 }
 function restock(item: PantryItem) {
   return act(() => ops.editItem(item.id, { amount: item.amount + 1 }), `Added one ${item.name}`);
 }
-async function action(item: PantryItem) {
-  const handle = await (item.amount > 0 ? use(item) : act(() => ops.addToShopping(item.id), `Listed ${item.name}`));
-  if (handle) query.value = '';
+function list(item: PantryItem) {
+  return act(() => ops.addToShopping(item.id), `Listed ${item.name}`);
+}
+/** A search ends once its result is used or listed. */
+async function clearing(done: Promise<unknown>) {
+  if (await done) query.value = '';
 }
 function matchText(hit: ReturnType<typeof search>[number]) {
   return hit.via === 'tag' && hit.item.tags.some((t) => t.kind === 'store' && t.name === hit.text)
@@ -90,8 +94,9 @@ function matchText(hit: ReturnType<typeof search>[number]) {
           :item="hit.item"
           :matched="matchText(hit)"
           @edit="selected = hit.item.id"
-          @action="action(hit.item)"
-          @add="restock(hit.item)" />
+          @action="clearing(use(hit.item))"
+          @add="restock(hit.item)"
+          @list="clearing(list(hit.item))" />
         <p v-if="!results.length">No matching items.</p>
       </section>
       <template v-else>
@@ -114,19 +119,12 @@ function matchText(hit: ReturnType<typeof search>[number]) {
             <div class="flex shrink-0">
               <Button
                 variant="ghost"
-                size="xs"
-                class="text-xs text-primary hover:bg-primary/10 hover:text-primary"
+                size="icon"
+                class="size-8 text-primary hover:bg-primary/10 hover:text-primary"
                 :aria-label="`Use ${oneTap(entry.item)} ${entry.item.name}`"
                 @click="use(entry.item)"
-                >Used it</Button
-              ><Button
-                variant="ghost"
-                size="xs"
-                class="text-xs text-muted-foreground"
-                :aria-label="`Bin ${oneTap(entry.item)} ${entry.item.name}`"
-                @click="use(entry.item, true)"
-                >Binned</Button
-              >
+                ><Check class="size-4" aria-hidden="true"
+              /></Button>
             </div>
           </div>
         </section>
@@ -137,8 +135,9 @@ function matchText(hit: ReturnType<typeof search>[number]) {
             :key="item.id"
             :item="item"
             @edit="selected = item.id"
-            @action="action(item)"
-            @add="restock(item)" />
+            @action="use(item)"
+            @add="restock(item)"
+            @list="list(item)" />
         </section>
         <section class="space-y-1">
           <h2 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Storage</h2>
@@ -169,8 +168,9 @@ function matchText(hit: ReturnType<typeof search>[number]) {
                   :key="item.id"
                   :item="item"
                   @edit="selected = item.id"
-                  @action="action(item)"
-                  @add="restock(item)" /></CollapsibleContent
+                  @action="use(item)"
+                  @add="restock(item)"
+                  @list="list(item)" /></CollapsibleContent
             ></Collapsible>
           </div>
           <p v-if="!view.home.byPlace.length" class="py-4 text-muted-foreground">

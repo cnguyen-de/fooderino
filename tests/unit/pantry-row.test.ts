@@ -29,3 +29,31 @@ describe('pantry row minus button', () => {
     expect(minus(250, 'gram')).toBe('Use 1 g Tofu');
   });
 });
+
+describe('pantry row list button', () => {
+  const listButton = (amount: number, to_buy = 0) => {
+    const wrapper = mount(PantryRow, {
+      props: { item: { id: 'tofu', name: 'Tofu', unit: 'count', amount, to_buy } as unknown as PantryItem },
+      global: { stubs: { Button: { template: '<button type="button"><slot /></button>' } } }
+    });
+    return { wrapper, button: wrapper.findAll('button').find((b) => b.attributes('aria-label')?.includes('list')) };
+  };
+
+  it('lists an item that is still at home in one tap', async () => {
+    const { wrapper, button } = listButton(2);
+    expect(button?.attributes('aria-label')).toBe('Add Tofu to the shopping list');
+    await button!.trigger('click');
+    expect(wrapper.emitted('list')).toHaveLength(1);
+    expect(wrapper.emitted('action')).toBeUndefined();
+  });
+
+  it('says how many are already listed', () => {
+    expect(listButton(2, 3).button?.attributes('aria-label')).toBe('Add Tofu to the shopping list, 3 listed');
+  });
+
+  it('lists an empty item with the same button', async () => {
+    const { wrapper, button } = listButton(0);
+    await button!.trigger('click');
+    expect(wrapper.emitted('list')).toHaveLength(1);
+  });
+});

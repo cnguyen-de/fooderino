@@ -56,9 +56,9 @@ describe('Seasons page', () => {
 
     expect(page.findAll('button[aria-controls]').map((b) => b.text())).toEqual(['In season2', 'Upcoming1', 'Not available1']);
     expect(rows(page).map((r) => r.find('span').text())).toEqual(['Apples', 'Leeks', 'Chicory']);
-    expect(rowOf(page, 'Leeks').text()).toMatch(/^Leeks\s*Sep–Apr\s*· in stock · on list\s*List$/);
+    expect(rowOf(page, 'Leeks').text()).toMatch(/^Leeks\s*Sep–Apr\s*· in stock · on list$/);
     expect(rowOf(page, 'Apples').text()).toMatch(/Aug–Nov\s*· Ends this month/);
-    expect(rowOf(page, 'Chicory').text()).toMatch(/^Chicory\s*Dec–Mar\s*List$/);
+    expect(rowOf(page, 'Chicory').text()).toMatch(/^Chicory\s*Dec–Mar$/);
     expect(page.text()).not.toContain('Kale');
   });
 
@@ -81,7 +81,7 @@ describe('Seasons page', () => {
   it('lists an item by its id and opens it in the item editor', async () => {
     const { page, ops, act } = await renderPage([item('Apples', { season: { from: 8, to: 11 } })]);
 
-    await rowOf(page, 'Apples').get('button[aria-label="Add Apples to shopping list"]').trigger('click');
+    await rowOf(page, 'Apples').get('button[aria-label="Add Apples to the shopping list"]').trigger('click');
     expect(ops.addToShopping).toHaveBeenCalledWith('Apples');
     expect(act).toHaveBeenCalledWith(expect.any(Function), 'Listed Apples');
 

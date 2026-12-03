@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, Plus } from 'lucide-vue-next';
+import { ChevronDown, ShoppingCart } from 'lucide-vue-next';
 import ItemSheet from '~/components/pantry/ItemSheet.vue';
 import type { ItemId, PantryItem } from '~~/types/pantry';
 import { formatSeason, monthOf, seasonalItems, type SeasonGroup } from '~~/utils/seasons';
@@ -58,12 +58,12 @@ const status = ({ amount, to_buy }: PantryItem) =>
               </button>
               <Button
                 variant="ghost"
-                size="xs"
-                class="shrink-0 gap-0.5 text-xs text-primary hover:bg-primary/10 hover:text-primary"
-                :aria-label="`Add ${item.name} to shopping list`"
+                size="icon"
+                class="size-8 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
+                :aria-label="`Add ${item.name} to the shopping list`"
                 @click="act(() => ops.addToShopping(item.id), `Listed ${item.name}`)"
-                ><Plus class="size-3" aria-hidden="true" />List</Button
-              >
+                ><ShoppingCart class="size-4" aria-hidden="true"
+              /></Button>
             </li>
           </ul></CollapsibleContent
         ></Collapsible
