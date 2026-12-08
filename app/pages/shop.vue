@@ -5,7 +5,7 @@ import ItemSheet from '~/components/pantry/ItemSheet.vue';
 import UnpackSheet from '~/components/pantry/UnpackSheet.vue';
 import type { UndoHandle } from '~/composables/usePantry';
 import type { ItemId, PantryItem } from '~~/types/pantry';
-import { House, Leaf, X } from 'lucide-vue-next';
+import { ChevronDown, House, Leaf, X } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { inSeasonOn } from '~~/utils/seasons';
 import { formatAmount } from '~~/utils/pantry';
@@ -94,52 +94,61 @@ async function create() {
         class="flex items-center justify-end gap-1 text-xs font-medium text-primary hover:underline"
         ><Leaf class="size-3" aria-hidden="true" />In season now →</NuxtLink
       >
-      <section v-if="view.shopping.probablyNeed.length" class="space-y-1">
-        <div class="flex items-baseline justify-between gap-2">
-          <h2 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Probably need</h2>
+      <Collapsible v-if="view.shopping.probablyNeed.length" class="group/need space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="flex-1">
+            <CollapsibleTrigger
+              class="flex min-h-8 w-full items-center gap-1 text-left text-[11px] font-semibold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground"
+              >Probably need ({{ view.shopping.probablyNeed.length }})<ChevronDown
+                class="size-3.5 transition-transform group-data-[state=open]/need:rotate-180"
+                aria-hidden="true"
+            /></CollapsibleTrigger>
+          </h2>
           <span class="text-[10px] text-muted-foreground">From purchase history</span>
         </div>
-        <div
-          v-for="entry in view.shopping.probablyNeed"
-          :key="entry.item.id"
-          class="flex h-9 items-center gap-1 rounded-lg bg-muted/40 pl-2.5 pr-0.5 text-sm transition-colors focus-within:bg-muted/80 hover:bg-muted/80">
-          <button
-            type="button"
-            class="flex h-8 min-w-0 flex-1 items-center gap-2 text-left"
-            @click="selected = entry.item.id">
-            <span class="min-w-0 flex-1 truncate font-medium" :title="entry.item.name">{{ entry.item.name }}</span>
-            <span
-              v-if="inSeasonOn(entry.item, today)"
-              class="flex shrink-0 items-center gap-0.5 text-[11px] text-primary"
-              ><Leaf class="size-3" aria-hidden="true" />In season</span
+        <CollapsibleContent class="space-y-1"
+          ><div
+            v-for="entry in view.shopping.probablyNeed"
+            :key="entry.item.id"
+            class="flex h-9 items-center gap-1 rounded-lg bg-muted/40 pl-2.5 pr-0.5 text-sm transition-colors focus-within:bg-muted/80 hover:bg-muted/80">
+            <button
+              type="button"
+              class="flex h-8 min-w-0 flex-1 items-center gap-2 text-left"
+              @click="selected = entry.item.id">
+              <span class="min-w-0 flex-1 truncate font-medium" :title="entry.item.name">{{ entry.item.name }}</span>
+              <span
+                v-if="inSeasonOn(entry.item, today)"
+                class="flex shrink-0 items-center gap-0.5 text-[11px] text-primary"
+                ><Leaf class="size-3" aria-hidden="true" />In season</span
+              >
+              <span
+                class="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground"
+                :title="`${formatAmount(entry.item.amount, entry.item.unit)} at home`"
+                ><House class="size-3" aria-hidden="true" /><span class="sr-only">At home: </span
+                >{{ formatAmount(entry.item.amount, entry.item.unit) }}</span
+              >
+              <span class="shrink-0 text-[11px] tabular-nums text-muted-foreground"
+                ><span class="sr-only">Suggested: </span>×{{ formatAmount(entry.qty, entry.item.unit) }}</span
+              >
+            </button>
+            <Button
+              variant="ghost"
+              size="xs"
+              class="shrink-0 text-xs text-primary hover:bg-primary/10 hover:text-primary"
+              :aria-label="`Add ${formatAmount(entry.qty, entry.item.unit)} ${entry.item.name} to shopping list`"
+              @click="perform(() => ops.addToShopping(entry.item.id, entry.qty), `Listed ${entry.item.name}`)"
+              >Add</Button
+            ><Button
+              variant="ghost"
+              size="xs"
+              class="shrink-0 text-xs text-muted-foreground"
+              :aria-label="`Skip ${entry.item.name}`"
+              @click="perform(() => ops.dismiss(entry.item.id))"
+              >Skip</Button
             >
-            <span
-              class="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground"
-              :title="`${formatAmount(entry.item.amount, entry.item.unit)} at home`"
-              ><House class="size-3" aria-hidden="true" /><span class="sr-only">At home: </span
-              >{{ formatAmount(entry.item.amount, entry.item.unit) }}</span
-            >
-            <span class="shrink-0 text-[11px] tabular-nums text-muted-foreground"
-              ><span class="sr-only">Suggested: </span>×{{ formatAmount(entry.qty, entry.item.unit) }}</span
-            >
-          </button>
-          <Button
-            variant="ghost"
-            size="xs"
-            class="shrink-0 text-xs text-primary hover:bg-primary/10 hover:text-primary"
-            :aria-label="`Add ${formatAmount(entry.qty, entry.item.unit)} ${entry.item.name} to shopping list`"
-            @click="perform(() => ops.addToShopping(entry.item.id, entry.qty), `Listed ${entry.item.name}`)"
-            >Add</Button
-          ><Button
-            variant="ghost"
-            size="xs"
-            class="shrink-0 text-xs text-muted-foreground"
-            :aria-label="`Skip ${entry.item.name}`"
-            @click="perform(() => ops.dismiss(entry.item.id))"
-            >Skip</Button
-          >
-        </div>
-      </section>
+          </div></CollapsibleContent
+        ></Collapsible
+      >
       <p v-if="!historyComplete" class="text-xs text-muted-foreground">
         Suggestions will appear after your history syncs.
       </p>
