@@ -103,6 +103,7 @@ const showSection = (name: Section, open: boolean) => {
 
 const mergeQuery = ref('');
 const merging = ref(false);
+const mergePane = ref<HTMLElement | null>(null);
 const deleting = ref(false);
 const removing = ref(false);
 const busy = ref(false);
@@ -219,6 +220,11 @@ watch(
 const matches = computed(() =>
   search(mergeQuery.value).filter((h) => h.item.id !== props.id && h.item.unit === draft.value.unit)
 );
+/** It opens at the end of the sheet, below what is on screen. */
+function focusMerge(vnode: { el: unknown }) {
+  (vnode.el as HTMLElement).focus({ preventScroll: true });
+}
+watch([merging, matches], () => mergePane.value?.scrollIntoView({ block: 'nearest' }), { flush: 'post' });
 function focusName(vnode: { el: unknown }) {
   if (props.creating && !draft.value.name) (vnode.el as HTMLElement | null)?.focus?.({ preventScroll: true });
 }
@@ -523,11 +529,12 @@ async function remove() {
                     ><Trash2 class="size-4" aria-hidden="true" />Delete</Button
                   >
                 </div>
-                <div v-if="merging" class="space-y-2 rounded-lg bg-muted/40 p-3">
+                <div v-if="merging" ref="mergePane" class="scroll-mb-3 space-y-2 rounded-lg bg-muted/40 p-3">
                   <p class="text-xs text-muted-foreground">Combines stock, names and tags. This cannot be undone.</p>
                   <Input
                     v-model="mergeQuery"
                     aria-label="Find merge target"
+                    @vue:mounted="focusMerge"
                     placeholder="Find another item"
                     class="h-10 text-base" /><Button
                     v-for="hit in matches"
