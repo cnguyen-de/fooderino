@@ -30,11 +30,15 @@ A local-first grocery list and recipe app built on Nuxt (`ssr: false`), Dexie an
   or typed as a free name. A cooked dish records its date and the `use` commands that deducted its
   ingredients. An ingredient can also join a meal without a recipe, such as half a pack of tofu, or
   salt with no amount, which deducts nothing. Changing household removes the old household's recipes and meals from the device.
-- **Items have alternate names.** Add them under **More options → Other names** in the editor;
+- **Items have alternate names.** Add them under **More → Other names** in the item sheet;
   search matches every name, ignoring case and accents. Places and stores can be picked from
   existing tags or entered in the same field. New items use count units, including data imports;
   a default amount of zero is valid.
-- **Sync belongs to the session.** Page navigation reuses local data and the existing Realtime
+- **Unpacking sets the best-before.** Each item in the bag shows the date it will get: its shelf life from
+  today, or the date of what is still at home. Changing it replaces the date of any older stock, since an
+  item holds one date. The server's `unpack` keeps the earlier date, so a later one follows as a `set`.
+- **Sync belongs to the session.** Signing out or switching accounts closes the engine before local data
+  is wiped: running work stops before its next request or write, and unanswered changes stay queued. Page navigation reuses local data and the existing Realtime
   subscription. Realtime notifications arriving together trigger one refresh.
 
 The design lives in `docs/superpowers/specs/2026-11-16-household-redesign-design.md`.
