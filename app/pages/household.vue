@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, LogOut, QrCode } from 'lucide-vue-next';
+import { Copy, LogOut, QrCode, Share2 } from 'lucide-vue-next';
 import QRCode from 'qrcode';
 import { toast } from 'vue-sonner';
 const household = useHousehold();
@@ -40,6 +40,15 @@ async function leave() {
     toast.error(household.error.value ?? (e instanceof Error ? e.message : 'Could not leave household.'));
   } finally {
     busy.value = false;
+  }
+}
+const canSend = typeof navigator !== 'undefined' && !!navigator.share;
+/** Hands the link to the phone's own share sheet. */
+async function send() {
+  try {
+    await navigator.share({ title: 'Join my household on Fooderino', url: url.value });
+  } catch (e) {
+    if ((e as Error)?.name !== 'AbortError') await copy();
   }
 }
 async function copy() {
@@ -90,7 +99,9 @@ async function copy() {
             class="shrink-0"
             aria-label="Copy link"
             @click="copy"
-            ><Copy class="size-4" aria-hidden="true"
+            ><Copy class="size-4" aria-hidden="true" /></Button
+          ><Button v-if="canSend" size="icon" class="shrink-0" aria-label="Send link" @click="send"
+            ><Share2 class="size-4" aria-hidden="true"
           /></Button>
         </div>
       </div>
