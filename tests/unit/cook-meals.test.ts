@@ -235,7 +235,7 @@ describe('suggestions for today', () => {
     const rows = [cooked('recent', '2026-11-12'), cooked('stale', '2026-11-01'), cooked('expiring', '2026-11-11')];
     const out = suggest(recipes, rows, new Set(['fish' as ItemId]));
     expect(names(out.dishes)).toEqual(['expiring', 'never', 'stale']);
-    expect(out.dishes[0]).toMatchObject({ daysSince: 7, expiring: 1 });
+    expect(out.dishes[0]).toMatchObject({ daysSince: 7, expiring: 1, usesUp: ['Fish'] });
     expect(out.dishes[1]!.daysSince).toBeNull();
 
     const all = suggest(recipes.slice(0, 2), rows);

@@ -138,6 +138,8 @@ export interface Suggestion {
   recipe: RecipeView;
   daysSince: number | null;
   expiring: number;
+  /** The items it would use up before they expire, by name. */
+  usesUp: string[];
 }
 
 export interface MealSuggestions {
@@ -170,11 +172,17 @@ export function suggestFor(input: {
   const dishes = meals.find((m) => m.date === today)?.dishes ?? [];
   const ranked = recipes
     .filter((r) => r.lastEaten !== today && r.out === 0 && r.ingredientsAtHome.some((s) => s.stock !== 'untracked'))
-    .map((recipe) => ({
-      recipe,
-      daysSince: recipe.lastEaten ? daysBetween(recipe.lastEaten, today) : null,
-      expiring: recipe.ingredientsAtHome.filter((s) => s.match.kind === 'item' && useSoon.has(s.match.item.id)).length
-    }))
+    .map((recipe) => {
+      const usesUp = recipe.ingredientsAtHome.flatMap(({ match }) =>
+        match.kind === 'item' && useSoon.has(match.item.id) ? [match.item.name] : []
+      );
+      return {
+        recipe,
+        daysSince: recipe.lastEaten ? daysBetween(recipe.lastEaten, today) : null,
+        expiring: usesUp.length,
+        usesUp
+      };
+    })
     .sort(rank);
   const pick = (kind: RecipeKind, limit: number, open: boolean) =>
     open ? ranked.filter((s) => s.recipe.kind === kind).slice(0, limit) : [];

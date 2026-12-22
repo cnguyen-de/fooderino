@@ -57,7 +57,7 @@ function add(id: RecipeId) {
                   ><span v-if="s.recipe.short" class="text-orange-700 dark:text-orange-300"
                     >{{ s.recipe.short }} short</span
                   ><span v-if="s.expiring" class="text-orange-700 dark:text-orange-300"
-                    >uses up {{ s.expiring }} expiring {{ s.expiring === 1 ? 'item' : 'items' }}</span
+                    >uses up {{ s.usesUp.join(', ') }}</span
                   ></span
                 >
               </NuxtLink>

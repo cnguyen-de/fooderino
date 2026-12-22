@@ -93,7 +93,8 @@ describe('Cook Today page', () => {
     const suggestion = (name: string, kind: RecipeView['kind']) => ({
       recipe: { id: name, name, kind, lastEaten: null, short: 0 } as unknown as RecipeView,
       daysSince: null,
-      expiring: 0
+      expiring: 0,
+      usesUp: []
     });
     const page = renderToday([], [], {
       soups: [suggestion('Canh chua', 'soup')],

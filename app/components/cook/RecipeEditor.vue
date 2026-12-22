@@ -79,7 +79,7 @@ async function save() {
       <Input
         v-model="name"
         required
-        placeholder="Canh chua"
+        placeholder="Such as Canh chua"
         class="mt-1 h-10 rounded-lg border-0 bg-muted/50 text-base font-semibold shadow-none" />
     </label>
     <div role="radiogroup" aria-label="Kind" class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-0.5">

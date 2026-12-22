@@ -39,7 +39,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe('recipe editor amounts', () => {
   it('offers fraction chips for a piece amount once it is focused, and saves the fraction picked', async () => {
     const { editor, saveRecipe } = renderEditor();
-    await editor.get('input[placeholder="Canh chua"]').setValue('Sauce');
+    await editor.get('input[placeholder="Such as Canh chua"]').setValue('Sauce');
     await editor.get('input[aria-label="Ingredient"]').setValue('Cream');
     expect(chip(editor, '½')).toBeUndefined();
 
@@ -64,7 +64,7 @@ describe('recipe editor amounts', () => {
 
   it('flags an amount it cannot read and does not save', async () => {
     const { editor, saveRecipe } = renderEditor();
-    await editor.get('input[placeholder="Canh chua"]').setValue('Sauce');
+    await editor.get('input[placeholder="Such as Canh chua"]').setValue('Sauce');
     await amount(editor).setValue('half');
 
     expect(amount(editor).attributes('aria-invalid')).toBe('true');
@@ -90,7 +90,7 @@ describe('recipe editor kind', () => {
       { label: 'One-dish', checked: false }
     ]);
 
-    await editor.get('input[placeholder="Canh chua"]').setValue('Pho');
+    await editor.get('input[placeholder="Such as Canh chua"]').setValue('Pho');
     await editor
       .findAll('[role="radio"]')
       .find((b) => b.text() === 'One-dish')!
