@@ -96,7 +96,7 @@ async function save() {
       </button>
     </div>
     <section class="space-y-2 rounded-xl bg-muted/40 p-3">
-      <h3 class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ingredients</h3>
+      <h2 class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ingredients</h2>
       <div v-for="(r, index) in rows" :key="r.key" class="space-y-1.5">
         <div class="flex items-center gap-1.5">
           <ItemCombobox
@@ -137,7 +137,7 @@ async function save() {
           class="justify-end"
           @pick="r.amount = $event" />
       </div>
-      <Button type="button" variant="ghost" size="xs" class="gap-1 text-xs text-primary" @click="addRow"
+      <Button type="button" variant="ghost" size="sm" class="h-9 gap-1 text-xs text-primary" @click="addRow"
         ><Plus class="size-3.5" />Add ingredient</Button
       >
       <p v-if="unreadable" role="alert" class="text-xs text-destructive">Enter amounts like 2, 0.5 or 1/3.</p>

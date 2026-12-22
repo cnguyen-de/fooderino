@@ -59,6 +59,7 @@ function renderCard(meal: Partial<Meal> & { date: LocalDate }, title = 'Sat, 15 
     addIngredient: vi.fn(async () => true),
     changeIngredient: vi.fn(async () => true),
     checkIngredient: vi.fn((draft, changing) => checkIngredient(draft, lookup, changing)),
+    recipes: ref([soup]),
     findRecipes: (q: string) => (q.trim() ? [soup] : []),
     recipe: (id: RecipeId) => (id === soup.id ? soup : undefined),
     plan: () => [],
@@ -174,6 +175,8 @@ describe('adding to an older meal', () => {
     const { card } = renderCard({ date: OLD });
 
     await button(card, 'Add dish').trigger('click');
+    // Every recipe is offered before anything is typed.
+    expect(dialog(card).text()).toContain('Canh chua');
     await card.get('input[aria-label="Find a recipe"]').setValue('canh');
     await card
       .findAll('button')

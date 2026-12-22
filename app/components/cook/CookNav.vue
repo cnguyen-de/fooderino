@@ -15,11 +15,11 @@ const active = (path: string) =>
       :key="tab.path"
       :to="tab.path"
       :aria-current="active(tab.path) ? 'page' : undefined"
-      class="-mb-px border-b-2 py-2 text-center text-sm font-medium transition-colors"
+      class="relative py-2.5 text-center text-sm font-medium transition-colors after:absolute after:inset-x-0 after:-bottom-px after:h-0.5"
       :class="
         active(tab.path)
-          ? 'border-primary text-primary'
-          : 'border-transparent text-muted-foreground hover:text-foreground'
+          ? 'text-primary after:bg-primary'
+          : 'text-muted-foreground hover:text-foreground'
       "
       >{{ tab.name }}</NuxtLink
     >

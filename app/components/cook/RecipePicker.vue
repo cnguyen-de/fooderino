@@ -2,9 +2,15 @@
 import { Search } from 'lucide-vue-next';
 import type { RecipeId } from '~~/types/cook';
 const emit = defineEmits<{ pick: [id: RecipeId] }>();
-const { findRecipes } = useCook();
+/** `browse` offers every recipe before anything is typed, those you can cook now first. */
+const props = defineProps<{ browse?: boolean }>();
+const { recipes, findRecipes } = useCook();
 const query = ref('');
-const picks = computed(() => findRecipes(query.value));
+const picks = computed(() =>
+  props.browse && !query.value.trim()
+    ? [...recipes.value].sort((a, b) => Number(a.out + a.short > 0) - Number(b.out + b.short > 0))
+    : findRecipes(query.value)
+);
 function pick(id: RecipeId) {
   query.value = '';
   emit('pick', id);

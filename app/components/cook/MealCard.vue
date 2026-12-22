@@ -87,10 +87,20 @@ const empty = computed(() => !props.meal.dishes.length && !props.meal.ingredient
       </li>
     </ul>
     <p v-else class="text-sm text-muted-foreground">Nothing cooked yet.</p>
-    <div class="flex gap-1">
-      <Button type="button" variant="ghost" size="xs" class="gap-1 text-xs text-primary" @click="picking = true"
+    <div class="-mb-2 -ml-2 flex gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="h-9 gap-1 px-2 text-xs text-primary hover:text-primary"
+        @click="picking = true"
         ><Plus class="size-3.5" />Add dish</Button
-      ><Button type="button" variant="ghost" size="xs" class="gap-1 text-xs text-primary" @click="adding = true"
+      ><Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="h-9 gap-1 px-2 text-xs text-primary hover:text-primary"
+        @click="adding = true"
         ><Plus class="size-3.5" />Add ingredient</Button
       >
     </div>
@@ -155,8 +165,8 @@ const empty = computed(() => !props.meal.dishes.length && !props.meal.ingredient
             <X class="size-4" />
           </button>
         </DrawerHeader>
-        <div class="px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <RecipePicker @pick="cookRecipe" />
+        <div class="min-h-0 overflow-y-auto px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1">
+          <RecipePicker browse @pick="cookRecipe" />
         </div>
       </DrawerContent>
     </Drawer>
