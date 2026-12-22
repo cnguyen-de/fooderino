@@ -21,7 +21,7 @@ colorMode.value =
 <template>
   <VitePwaManifest />
   <!-- Home and Shop are position: fixed, so without a height of its own the wrapper is empty and an open sheet clips them to black. -->
-  <div class="min-h-dvh" vaul-drawer-wrapper id="app">
+  <div class="min-h-dvh bg-background" vaul-drawer-wrapper id="app">
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

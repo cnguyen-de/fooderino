@@ -1,11 +1,37 @@
 <script setup lang="ts">
 import HouseholdGate from '~/components/pantry/HouseholdGate.vue';
 import PantryNotices from '~/components/pantry/PantryNotices.vue';
-import { ChefHat, History, House, Leaf, Settings, ShoppingBasket, Users } from 'lucide-vue-next';
+import { ChefHat, History, House, Leaf, CloudOff, Settings, ShoppingBasket, Users } from 'lucide-vue-next';
 const hydrated = useState<boolean>('sync-hydrated', () => false);
 const route = useRoute();
 const hasDock = computed(() => route.name === 'home' || route.name === 'shop');
 const active = (path: string) => route.path === path || route.path.startsWith(path + '/');
+const { status } = useSyncEngine();
+/** Shown on every page, because a change made now reaches the others only later. */
+const delayed = computed(() =>
+  status.value === 'offline'
+    ? 'Offline. Changes are saved on this device.'
+    : status.value === 'error'
+      ? 'Sync is delayed. Changes are saved on this device.'
+      : null
+);
+const TITLES: Record<string, string> = {
+  '/home': 'At home',
+  '/shop': 'Shopping',
+  '/cook': 'Cook',
+  '/cook/recipes': 'Recipes',
+  '/cook/history': 'Meals',
+  '/seasons': 'Seasons',
+  '/logs': 'Activity',
+  '/household': 'Household',
+  '/settings': 'Settings'
+};
+useHead({
+  title: () => {
+    const path = Object.keys(TITLES).findLast(active);
+    return path ? `${TITLES[path]} · Fooderino` : 'Fooderino';
+  }
+});
 const gated = computed(() => ['/home', '/shop', '/household', '/logs', '/cook', '/seasons'].some(active));
 const viewport = ref<{ height: string; top: string }>();
 onMounted(() => {
@@ -38,6 +64,15 @@ onMounted(() => {
         >
         <nav aria-label="Household and more" class="flex items-center">
           <NuxtLink
+            v-if="delayed"
+            to="/settings"
+            role="status"
+            :aria-label="delayed"
+            :title="delayed"
+            class="flex size-9 items-center justify-center rounded-md text-orange-700 dark:text-orange-300"
+            ><CloudOff class="size-4" aria-hidden="true"
+          /></NuxtLink>
+          <NuxtLink
             v-for="link in [
               { path: '/household', name: 'Household', icon: Users },
               { path: '/seasons', name: 'Seasons', icon: Leaf },
@@ -64,11 +99,9 @@ onMounted(() => {
           :key="tab.path"
           :to="tab.path"
           :aria-current="active(tab.path) ? 'page' : undefined"
-          class="flex items-center justify-center gap-1.5 rounded-md px-1 py-1.5 text-sm font-medium transition-colors"
+          class="flex items-center justify-center gap-1.5 rounded-md px-1 py-2 text-sm font-medium transition-colors"
           :class="
-            active(tab.path)
-              ? 'bg-background text-primary shadow-sm'
-              : 'text-muted-foreground hover:text-foreground'
+            active(tab.path) ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'
           "
           ><component :is="tab.icon" class="size-4 shrink-0" aria-hidden="true" />{{ tab.name }}</NuxtLink
         >

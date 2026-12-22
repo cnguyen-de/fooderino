@@ -104,14 +104,17 @@ const ICONS: Partial<Record<ActivityEntry['kind'], Component>> = {
         <h2 class="py-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
           {{ group.label }}
         </h2>
-        <div v-for="entry in group.entries" :key="entry.id" class="flex gap-2.5 rounded-lg bg-muted/30 px-2.5 py-2">
+        <div
+          v-for="entry in group.entries"
+          :key="entry.id"
+          class="relative flex gap-2.5 rounded-lg bg-muted/30 px-2.5 py-2 transition-colors hover:bg-muted/60">
           <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
             ><component :is="ICONS[entry.kind] ?? SlidersHorizontal" class="size-3.5" aria-hidden="true"
           /></span>
           <div class="min-w-0 flex-1">
             <div class="flex items-baseline justify-between gap-2">
               <button
-                class="min-w-0 truncate text-left text-sm font-medium hover:text-primary disabled:cursor-default"
+                class="min-w-0 truncate text-left text-sm font-medium after:absolute after:inset-0 after:rounded-lg disabled:cursor-default"
                 :disabled="!view.byId(entry.itemIds[0]!)"
                 @click="selected = view.byId(entry.itemIds[0]!)?.id ?? null">
                 {{ entry.names }}</button
