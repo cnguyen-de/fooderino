@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import PantryRow from '~/components/pantry/PantryRow.vue';
-import { ChefHat, History, House, Leaf, Search, Settings, ShoppingBasket, X } from 'lucide-vue-next';
+import { ChefHat, History, House, Leaf, Search, Settings, ShoppingBasket, Users, X } from 'lucide-vue-next';
 import { useElementVisibility } from '@vueuse/core';
 import { demoAt, demoSteps, initialDemo } from '~~/utils/landing-demo';
 
@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
               >FOODERINO<span class="text-primary">.</span></span
             >
             <span class="flex items-center text-muted-foreground">
-              <span class="px-2 text-xs font-medium">Household</span>
+              <span class="flex size-8 items-center justify-center"><Users class="size-4" /></span>
               <span class="flex size-8 items-center justify-center"><Leaf class="size-4" /></span>
               <span class="flex size-8 items-center justify-center"><History class="size-4" /></span>
               <span class="flex size-8 items-center justify-center"><Settings class="size-4" /></span>
@@ -156,6 +156,24 @@ onBeforeUnmount(() => {
         <div class="relative min-h-0 flex-1 overflow-hidden">
           <Transition
             enter-active-class="transition duration-300 ease-out"
+            enter-from-class="-translate-y-3 opacity-0"
+            leave-active-class="transition duration-200 ease-in"
+            leave-to-class="-translate-y-3 opacity-0">
+            <div
+              v-if="state.toast"
+              :key="state.toast.text"
+              class="absolute inset-x-4 top-2 z-10 flex items-center justify-between gap-2 rounded-lg border bg-background px-4 py-3 text-sm shadow-lg">
+              <span class="font-medium">{{ state.toast.text }}</span>
+              <span
+                v-if="state.toast.from"
+                class="flex size-6 items-center justify-center rounded-full bg-amber-500/20 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                >{{ state.toast.from[0] }}</span
+              >
+              <span v-else class="rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">Undo</span>
+            </div>
+          </Transition>
+          <Transition
+            enter-active-class="transition duration-300 ease-out"
             enter-from-class="translate-x-4 opacity-0"
             leave-active-class="absolute inset-x-0 top-0 transition duration-200 ease-in"
             leave-to-class="-translate-x-4 opacity-0">
@@ -169,18 +187,9 @@ onBeforeUnmount(() => {
                 <div
                   v-for="entry in state.useSoon"
                   :key="entry.item.id"
-                  class="flex h-9 items-center gap-1 rounded-lg bg-orange-500/10 pl-2.5 pr-0.5 text-sm">
-                  <span class="flex min-w-0 flex-1 items-center gap-2">
-                    <span class="font-semibold">{{ entry.item.name }}</span
-                    ><span class="text-[10px] font-medium text-orange-700 dark:text-orange-300">{{ entry.label }}</span>
-                  </span>
-                  <span
-                    class="inline-flex h-7 items-center rounded px-2 text-xs font-medium text-primary transition-all"
-                    :class="tapped(`soon:${entry.item.id}`)"
-                    >Used it</span
-                  ><span class="inline-flex h-7 items-center px-2 text-xs font-medium text-muted-foreground"
-                    >Binned</span
-                  >
+                  class="rounded-lg transition-all"
+                  :class="tapped(`soon:${entry.item.id}`)">
+                  <PantryRow :item="entry.item" :note="entry.label" />
                 </div>
               </section>
               <section class="space-y-1">
@@ -222,7 +231,7 @@ onBeforeUnmount(() => {
                     :class="tapped(`shop:${entry.id}`)">
                     <PantryRow :item="entry" shop>
                       <template #leading>
-                        <span class="flex size-8 shrink-0 items-center justify-center text-muted-foreground"
+                        <span class="flex size-9 shrink-0 items-center justify-center text-muted-foreground"
                           ><X class="size-4"
                         /></span>
                       </template>
@@ -238,8 +247,10 @@ onBeforeUnmount(() => {
                   class="space-y-1 rounded-xl bg-primary/5 p-2.5 ring-1 ring-inset ring-primary/10">
                   <h3 class="pb-1 text-xs font-semibold text-primary">In the bag ({{ state.bag.length }})</h3>
                   <div v-for="line in state.bag" :key="line.id" class="flex min-h-8 items-center gap-2 text-sm">
-                    <span class="min-w-0 flex-1 truncate">{{ line.name }} · {{ line.to_buy }}</span
-                    ><span class="px-2 text-xs font-medium text-muted-foreground">Remove</span>
+                    <X class="size-4 shrink-0 text-muted-foreground" /><span class="min-w-0 flex-1 truncate">{{
+                      line.name
+                    }}</span
+                    ><span class="pr-1.5 tabular-nums">{{ line.to_buy }}</span>
                   </div>
                   <span
                     class="flex h-9 w-full items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground transition-all"
@@ -251,25 +262,6 @@ onBeforeUnmount(() => {
             </div>
           </Transition>
         </div>
-
-        <Transition
-          enter-active-class="transition duration-300 ease-out"
-          enter-from-class="translate-y-3 opacity-0"
-          leave-active-class="transition duration-200 ease-in"
-          leave-to-class="translate-y-3 opacity-0">
-          <div
-            v-if="state.toast"
-            :key="state.toast.text"
-            class="absolute inset-x-4 bottom-[4.5rem] flex items-center justify-between gap-2 rounded-lg border bg-background px-4 py-3 text-sm shadow-lg">
-            <span class="font-medium">{{ state.toast.text }}</span>
-            <span
-              v-if="state.toast.from"
-              class="flex size-6 items-center justify-center rounded-full bg-amber-500/20 text-xs font-semibold text-amber-700 dark:text-amber-300"
-              >{{ state.toast.from[0] }}</span
-            >
-            <span v-else class="rounded bg-primary px-2 py-1 text-xs font-medium text-primary-foreground">Undo</span>
-          </div>
-        </Transition>
 
         <div class="shrink-0 border-t bg-background/95 px-3 py-2">
           <div class="flex h-10 items-center gap-2 rounded-xl bg-muted/70 px-3 text-base text-muted-foreground">

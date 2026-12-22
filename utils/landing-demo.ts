@@ -65,7 +65,7 @@ function toBag(state: DemoState, id: string) {
 export const demoSteps: DemoStep[] = [
   {
     title: 'Use what you have',
-    text: 'Tap Used it or − while you cook. Fooderino keeps count and reminds you what to use soon.',
+    text: 'Tap − while you cook. Fooderino keeps count and reminds you what to use soon.',
     frames: [
       { hold: 1800, apply: () => {} },
       {
