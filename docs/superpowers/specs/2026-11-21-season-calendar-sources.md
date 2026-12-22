@@ -75,6 +75,21 @@ The BZfE PDF links that search engines return now give 404 errors, so the BZfE r
 
 Mandarinen and Clementinen rest on BZfE alone, because Lebensmittellexikon has no row for them.
 
+## Months outside the season (`imports`)
+
+Added 2026-12-22. German shops import from everywhere, so produce out of season here can still be good. `imports` lists those months. A month outside the season counts when either holds:
+
+- BZfE draws supply at three quarters of the full bar or more.
+- BZfE draws it at half or more, and Lebensmittellexikon lists an origin (another country, or German greenhouses) for that month.
+
+One weaker month between two that count is included when Lebensmittellexikon lists an origin for it. Items BZfE does not list (Romanasalat, Pak Choi) rest on Lebensmittellexikon alone. Bar heights were measured from the pixels of the BZfE image, whose bars sit at about a quarter, half, three quarters and full.
+
+`origin` names main origins from Lebensmittellexikon and is absent when it lists none, as for cucumbers and beans. High supply and harvest time at the origin suggest good produce; neither source rates taste.
+
+Left out on purpose: Feldsalat, Lauch from May, Rote Bete and Weißkohl in April, whose supply then is German, not imported; Rettich, whose winter bars are under the watermark; and Spinat, where BZfE shows only a quarter in winter.
+
+Extra sources: Lebensmittellexikon vegetable calendar, https://www.lebensmittellexikon.de/saisonkalender/gemuese/
+
 ## Household items left out
 
 - **Available all year at constant quality.** Avocado, Bananas, Lime, Ginger, Mango, Dứa (pineapple), Champignon and Nấm (cultivated mushrooms), Giá (bean sprouts), and Water chestnut (sold canned or imported all year). BZfE draws avocado, banana, lime, mango and pineapple as steady import bars, and shows Champignons as domestic all year.

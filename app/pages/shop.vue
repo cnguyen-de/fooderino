@@ -156,7 +156,7 @@ async function create() {
       <NuxtLink
         to="/seasons"
         class="-my-2 ml-auto flex w-fit items-center gap-1 py-2.5 text-xs font-medium text-primary hover:underline"
-        ><Leaf class="size-3" aria-hidden="true" />In season now →</NuxtLink
+        ><Leaf class="size-3" aria-hidden="true" />Good right now →</NuxtLink
       >
       <Collapsible v-for="group in suggestions" :key="group.title" class="group/need space-y-1">
         <div class="flex items-center justify-between gap-2">

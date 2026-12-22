@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemId, PantryItem } from '~~/types/pantry';
 import type { CalendarEntry, Month, Season } from '~~/types/season';
+import { SEASON_CALENDAR } from '~~/utils/seasons/calendar';
 import { formatSeason, inSeason, matchCalendar, monthsUntil, seasonalItems } from '~~/utils/seasons';
 
 const NOV_FEB: Season = { from: 11, to: 2 };
@@ -121,5 +122,44 @@ describe('seasonalItems', () => {
     expect(seasonalItems([kale], 1)[0]!.until).toBe(0);
     expect(seasonalItems([kale], 10)[0]!.until).toBe(1);
     expect(seasonalItems([kale], 3)[0]!.until).toBe(8);
+  });
+});
+
+describe('import months', () => {
+  const BERRY: readonly CalendarEntry[] = [
+    {
+      name: 'Heidelbeeren',
+      aliases: ['Blueberries'],
+      kind: 'fruit',
+      season: { from: 7, to: 8 },
+      imports: [
+        { from: 12, to: 3, origin: 'Chile' },
+        { from: 4, to: 6, origin: 'Spain' }
+      ]
+    }
+  ];
+  const berries = item('blueberries', { season: { from: 7, to: 8 } });
+  const at = (month: Month) => {
+    const [row] = seasonalItems([berries], month, BERRY);
+    return [row!.group, row!.imported?.origin, row!.until, row!.endsThisMonth];
+  };
+
+  it('counts them as good now, below the season itself', () => {
+    expect(at(1)).toEqual(['import', 'Chile', 0, false]);
+    expect(at(6)).toEqual(['import', 'Spain', 0, false]);
+    expect(at(7)).toEqual(['now', undefined, 0, false]);
+    expect(at(10)).toEqual(['soon', 'Chile', 2, false]);
+  });
+
+  it('says imports end this month only when nothing good follows', () => {
+    const feb: readonly CalendarEntry[] = [{ ...BERRY[0]!, imports: [{ from: 12, to: 2 }] }];
+    expect(seasonalItems([berries], 2, feb)[0]).toMatchObject({ group: 'import', endsThisMonth: true });
+  });
+
+  it('never repeats a month in the shipped calendar', () => {
+    const months = Array.from({ length: 12 }, (_, i) => (i + 1) as Month);
+    for (const { name, season, imports = [] } of SEASON_CALENDAR)
+      for (const month of months)
+        expect([season, ...imports].filter((w) => inSeason(w, month)).length, `${name}, month ${month}`).toBeLessThan(2);
   });
 });

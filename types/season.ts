@@ -8,6 +8,12 @@ export interface Season {
 
 export type ProduceKind = 'vegetable' | 'fruit';
 
+/** Months outside the season when shops still have plenty of it from elsewhere, such as Spanish strawberries in April. */
+export interface ImportWindow extends Season {
+  /** Where it comes from, to follow "From". Absent when the sources name no country. */
+  origin?: string;
+}
+
 /** One line of the German season calendar shipped with the app. */
 export interface CalendarEntry {
   /** As German shops label it. */
@@ -16,4 +22,6 @@ export interface CalendarEntry {
   aliases: readonly string[];
   kind: ProduceKind;
   season: Season;
+  /** Never overlaps `season`. */
+  imports?: readonly ImportWindow[];
 }

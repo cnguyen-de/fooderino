@@ -7,7 +7,7 @@ import DetailRow from '~/components/pantry/DetailRow.vue';
 import TagPicker from '~/components/pantry/TagPicker.vue';
 import { bestBeforeText, isUseSoon } from '~/utils/best-before';
 import { amountField, daysBetween, localDate, localDateOf, normName, parseAmount } from '~~/utils/pantry';
-import { formatSeason, matchCalendar, monthName } from '~~/utils/seasons';
+import { formatSeason, importsOf, matchCalendar, monthName } from '~~/utils/seasons';
 import { SEASON_CALENDAR } from '~~/utils/seasons/calendar';
 import { toast } from 'vue-sonner';
 import {
@@ -112,6 +112,14 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => (i + 1) as Month);
 const seasonOrigin = ref<'calendar' | 'user' | null>(null);
 const calendarSeason = computed(() =>
   props.creating ? (matchCalendar(SEASON_CALENDAR, [draft.value.name, ...draft.value.aliases])?.season ?? null) : null
+);
+/** Outside its season it can still be good; these months are the calendar's, not the user's to edit. */
+const alsoGood = computed(() =>
+  draft.value.season
+    ? importsOf(SEASON_CALENDAR, draft.value)
+        .map((window) => `${formatSeason(window)} (${window.origin ? `from ${window.origin}` : 'imported'})`)
+        .join(', ')
+    : ''
 );
 function prefillSeason() {
   if (!props.creating || seasonOrigin.value === 'user') return;
@@ -472,6 +480,7 @@ async function remove() {
                       >No season</Button
                     >
                   </div>
+                  <p v-if="alsoGood" class="text-xs text-muted-foreground">Also good {{ alsoGood }}</p>
                 </fieldset>
                 <div class="space-y-2">
                   <label for="item-alias" class="text-xs font-medium">Other names</label>

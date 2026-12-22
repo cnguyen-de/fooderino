@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 describe('Seasons page', () => {
-  it('groups the items with a season of their own into in season, upcoming and not available', async () => {
+  it('groups the items with a season of their own into in season, coming up and other months', async () => {
     const { page } = await renderPage([
       item('Asparagus', { season: { from: 4, to: 6 } }),
       item('Kale'),
@@ -54,12 +54,24 @@ describe('Seasons page', () => {
       item('Apples', { season: { from: 8, to: 11 } })
     ]);
 
-    expect(page.findAll('button[aria-controls]').map((b) => b.text())).toEqual(['In season2', 'Upcoming1', 'Not available1']);
+    expect(page.findAll('button[aria-controls]').map((b) => b.text())).toEqual(['In season2', 'Coming up1', 'Other months1']);
     expect(rows(page).map((r) => r.find('span').text())).toEqual(['Apples', 'Leeks', 'Chicory']);
     expect(rowOf(page, 'Leeks').text()).toMatch(/^Leeks\s*Sep–Apr\s*· in stock · on list$/);
     expect(rowOf(page, 'Apples').text()).toMatch(/Aug–Nov\s*· Ends this month/);
     expect(rowOf(page, 'Chicory').text()).toMatch(/^Chicory\s*Dec–Mar$/);
     expect(page.text()).not.toContain('Kale');
+  });
+
+  it('shows what is out of season but well imported, and where from, under its own heading', async () => {
+    const { page } = await renderPage([
+      item('Paprika', { season: { from: 6, to: 10 } }),
+      item('Gurken', { season: { from: 4, to: 10 } }),
+      item('Apples', { season: { from: 8, to: 3 } })
+    ]);
+
+    expect(page.findAll('button[aria-controls]').map((b) => b.text())).toEqual(['In season1', 'Also good now2']);
+    expect(rowOf(page, 'Paprika').text()).toMatch(/^Paprika\s*From Spain, the Netherlands · Nov–May$/);
+    expect(rowOf(page, 'Gurken').text()).toMatch(/^Gurken\s*Imported · Nov–Mar$/);
   });
 
   it('opens and closes a group', async () => {
@@ -68,13 +80,13 @@ describe('Seasons page', () => {
       item('Asparagus', { season: { from: 4, to: 6 } })
     ]);
     const toggle = (label: string) => page.findAll('button[aria-controls]').find((b) => b.text().startsWith(label))!;
-    expect(page.findAll('button[aria-controls]').map((b) => b.text())).toEqual(['In season1', 'Not available1']);
+    expect(page.findAll('button[aria-controls]').map((b) => b.text())).toEqual(['In season1', 'Other months1']);
 
-    await toggle('Not available').trigger('click');
+    await toggle('Other months').trigger('click');
     expect(rows(page).map((r) => r.find('span').text())).toEqual(['Apples', 'Asparagus']);
 
     await toggle('In season').trigger('click');
-    await toggle('Not available').trigger('click');
+    await toggle('Other months').trigger('click');
     expect(rows(page)).toHaveLength(0);
   });
 

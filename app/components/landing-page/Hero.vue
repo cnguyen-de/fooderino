@@ -11,7 +11,7 @@ import AppDemo from '~/components/landing-page/AppDemo.vue';
           <span class="mr-2 text-primary">
             <Badge>New</Badge>
           </span>
-          <span>Seasons: what’s in season in Germany</span>
+          <span>Seasons: what’s good right now</span>
         </Badge>
 
         <div class="mx-auto text-center text-4xl font-bold sm:text-5xl md:text-6xl">

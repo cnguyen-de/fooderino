@@ -10,7 +10,7 @@ import Footer from '~/components/landing-page/Footer.vue';
 useSeoMeta({
   title: 'Fooderino | Pantry, shopping and recipes',
   description:
-    'Share a pantry, shop by store and cook household recipes. Fooderino works offline, syncs changes and shows what’s in season in Germany.'
+    'Share a pantry, shop by store and cook household recipes. Fooderino works offline, syncs changes and shows which produce is good right now.'
 });
 </script>
 

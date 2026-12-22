@@ -1,26 +1,41 @@
 import type { CalendarEntry } from '~~/types/season';
 
 export const SEASON_CALENDAR: readonly CalendarEntry[] = [
-  { name: 'Äpfel', aliases: ['Apple', 'Apples', 'Táo'], kind: 'fruit', season: { from: 8, to: 3 } },
+  {
+    name: 'Äpfel',
+    aliases: ['Apple', 'Apples', 'Táo'],
+    kind: 'fruit',
+    season: { from: 8, to: 3 },
+    imports: [{ from: 4, to: 7, origin: 'New Zealand, South Africa' }]
+  },
   {
     name: 'Aprikosen',
     aliases: ['Aprikose', 'Marillen', 'Apricot', 'Apricots', 'Marille', 'Mơ'],
     kind: 'fruit',
-    season: { from: 7, to: 8 }
+    season: { from: 7, to: 8 },
+    imports: [{ from: 6, to: 6, origin: 'Southern Europe' }]
   },
   {
     name: 'Auberginen',
     aliases: ['Aubergine', 'Melanzani', 'Eggplant', 'Aubergines', 'Eggplants', 'Melanzane', 'Cà tím'],
     kind: 'vegetable',
-    season: { from: 7, to: 10 }
+    season: { from: 7, to: 10 },
+    imports: [{ from: 11, to: 6, origin: 'Spain, Italy' }]
   },
   { name: 'Bärlauch', aliases: ['Wild garlic', 'Ramsons', 'Tỏi gấu'], kind: 'vegetable', season: { from: 3, to: 4 } },
-  { name: 'Birnen', aliases: ['Birne', 'Pear', 'Pears', 'Lê'], kind: 'fruit', season: { from: 8, to: 2 } },
+  {
+    name: 'Birnen',
+    aliases: ['Birne', 'Pear', 'Pears', 'Lê'],
+    kind: 'fruit',
+    season: { from: 8, to: 2 },
+    imports: [{ from: 3, to: 7, origin: 'South Africa, Argentina, Chile' }]
+  },
   {
     name: 'Blumenkohl',
     aliases: ['Cauliflower', 'Karfiol', 'Cauliflowers', 'Súp lơ', 'Súp lơ trắng', 'Bông cải trắng'],
     kind: 'vegetable',
-    season: { from: 5, to: 11 }
+    season: { from: 5, to: 11 },
+    imports: [{ from: 12, to: 4, origin: 'Italy, France' }]
   },
   {
     name: 'Bohnen',
@@ -41,25 +56,29 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Đậu que'
     ],
     kind: 'vegetable',
-    season: { from: 6, to: 10 }
+    season: { from: 6, to: 10 },
+    imports: [{ from: 11, to: 5 }]
   },
   {
     name: 'Brokkoli',
     aliases: ['Broccoli', 'Súp lơ xanh', 'Bông cải xanh'],
     kind: 'vegetable',
-    season: { from: 6, to: 11 }
+    season: { from: 6, to: 11 },
+    imports: [{ from: 12, to: 5, origin: 'Italy' }]
   },
   {
     name: 'Brombeeren',
     aliases: ['Brombeere', 'Blackberries', 'Blackberry', 'Mâm xôi đen'],
     kind: 'fruit',
-    season: { from: 7, to: 9 }
+    season: { from: 7, to: 9 },
+    imports: [{ from: 10, to: 11 }]
   },
   {
     name: 'Chinakohl',
     aliases: ['Napa cabbage', 'Chinese cabbage', 'Cải thảo', 'Pekingkohl', 'Chinese leaf', 'Napa'],
     kind: 'vegetable',
-    season: { from: 5, to: 2 }
+    season: { from: 5, to: 2 },
+    imports: [{ from: 3, to: 4 }]
   },
   {
     name: 'Dicke Bohnen',
@@ -77,31 +96,36 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Đậu tằm'
     ],
     kind: 'vegetable',
-    season: { from: 6, to: 8 }
+    season: { from: 6, to: 8 },
+    imports: [{ from: 5, to: 5, origin: 'Italy, Spain, France' }]
   },
   {
     name: 'Eisbergsalat',
     aliases: ['Eisberg', 'Iceberg lettuce', 'Eissalat', 'Iceberg', 'Xà lách Mỹ'],
     kind: 'vegetable',
-    season: { from: 5, to: 10 }
+    season: { from: 5, to: 10 },
+    imports: [{ from: 11, to: 4, origin: 'the Mediterranean' }]
   },
   {
     name: 'Endiviensalat',
     aliases: ['Endivie', 'Endivien', 'Frisée', 'Escariol', 'Endive', 'Escarole'],
     kind: 'vegetable',
-    season: { from: 5, to: 11 }
+    season: { from: 5, to: 11 },
+    imports: [{ from: 12, to: 4, origin: 'France, Italy, Spain' }]
   },
   {
     name: 'Erbsen',
     aliases: ['Erbse', 'Peas', 'Green peas', 'Pea', 'Green pea', 'Đậu Hà Lan'],
     kind: 'vegetable',
-    season: { from: 6, to: 9 }
+    season: { from: 6, to: 9 },
+    imports: [{ from: 1, to: 5, origin: 'Italy, France' }]
   },
   {
     name: 'Erdbeeren',
     aliases: ['Erdbeer', 'Erdbeere', 'Strawberries', 'Strawberry', 'Dâu tây'],
     kind: 'fruit',
-    season: { from: 5, to: 7 }
+    season: { from: 5, to: 7 },
+    imports: [{ from: 3, to: 4, origin: 'Spain, Italy' }]
   },
   {
     name: 'Esskastanien',
@@ -119,9 +143,16 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Chestnut'
     ],
     kind: 'fruit',
-    season: { from: 10, to: 12 }
+    season: { from: 10, to: 12 },
+    imports: [{ from: 1, to: 1, origin: 'Southern Europe' }]
   },
-  { name: 'Feigen', aliases: ['Feige', 'Figs', 'Fig', 'Sung'], kind: 'fruit', season: { from: 9, to: 10 } },
+  {
+    name: 'Feigen',
+    aliases: ['Feige', 'Figs', 'Fig', 'Sung'],
+    kind: 'fruit',
+    season: { from: 9, to: 10 },
+    imports: [{ from: 11, to: 12, origin: 'Brazil' }]
+  },
   {
     name: 'Feldsalat',
     aliases: ['Rapunzel', 'Ackersalat', "Lamb's lettuce", 'Corn salad', 'Lambs lettuce', 'Mâche', 'Vogerlsalat'],
@@ -132,7 +163,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     name: 'Fenchel',
     aliases: ['Gemüsefenchel', 'Fennel', 'Fenchelknolle', 'Fennel bulb', 'Florence fennel'],
     kind: 'vegetable',
-    season: { from: 6, to: 11 }
+    season: { from: 6, to: 11 },
+    imports: [{ from: 12, to: 5, origin: 'Italy, Spain, France' }]
   },
   {
     name: 'Frühlingszwiebeln',
@@ -152,7 +184,16 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     kind: 'vegetable',
     season: { from: 5, to: 11 }
   },
-  { name: 'Granatäpfel', aliases: ['Pomegranate', 'Pomegranates', 'Lựu'], kind: 'fruit', season: { from: 10, to: 1 } },
+  {
+    name: 'Granatäpfel',
+    aliases: ['Pomegranate', 'Pomegranates', 'Lựu'],
+    kind: 'fruit',
+    season: { from: 10, to: 1 },
+    imports: [
+      { from: 2, to: 7, origin: 'Peru, India' },
+      { from: 8, to: 9, origin: 'Turkey, Spain, Israel' }
+    ]
+  },
   {
     name: 'Grünkohl',
     aliases: ['Braunkohl', 'Urkohl', 'Kale', 'Federkohl', 'Curly kale', 'Cải xoăn'],
@@ -176,19 +217,25 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Dưa leo'
     ],
     kind: 'vegetable',
-    season: { from: 4, to: 10 }
+    season: { from: 4, to: 10 },
+    imports: [{ from: 11, to: 3 }]
   },
   {
     name: 'Heidelbeeren',
     aliases: ['Heidelbeere', 'Blaubeeren', 'Blueberries', 'Blueberry', 'Blaubeere', 'Việt quất'],
     kind: 'fruit',
-    season: { from: 7, to: 8 }
+    season: { from: 7, to: 8 },
+    imports: [
+      { from: 12, to: 3, origin: 'Chile, South Africa' },
+      { from: 4, to: 6, origin: 'Spain' }
+    ]
   },
   {
     name: 'Himbeeren',
     aliases: ['Himbeere', 'Raspberries', 'Raspberry', 'Mâm xôi'],
     kind: 'fruit',
-    season: { from: 6, to: 8 }
+    season: { from: 6, to: 8 },
+    imports: [{ from: 9, to: 9 }]
   },
   {
     name: 'Holunderbeeren',
@@ -214,13 +261,15 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Lý chua'
     ],
     kind: 'fruit',
-    season: { from: 6, to: 8 }
+    season: { from: 6, to: 8 },
+    imports: [{ from: 9, to: 9, origin: 'Poland, the Netherlands' }]
   },
   {
     name: 'Kakis',
     aliases: ['Kaki', 'Sharonfrucht', 'Persimmon', 'Persimmons', 'Kakifrucht', 'Kakipflaume', 'Sharon fruit', 'Hồng'],
     kind: 'fruit',
-    season: { from: 10, to: 12 }
+    season: { from: 10, to: 12 },
+    imports: [{ from: 1, to: 2, origin: 'Israel' }]
   },
   {
     name: 'Kirschen',
@@ -244,12 +293,19 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     kind: 'vegetable',
     season: { from: 6, to: 3 }
   },
-  { name: 'Kohlrabi', aliases: ['Su hào', 'Turnip cabbage'], kind: 'vegetable', season: { from: 5, to: 11 } },
+  {
+    name: 'Kohlrabi',
+    aliases: ['Su hào', 'Turnip cabbage'],
+    kind: 'vegetable',
+    season: { from: 5, to: 11 },
+    imports: [{ from: 12, to: 4, origin: 'German greenhouses' }]
+  },
   {
     name: 'Kopfsalat',
     aliases: ['Butterhead lettuce', 'Lettuce', 'Buttersalat', 'Butter lettuce', 'Xà lách'],
     kind: 'vegetable',
-    season: { from: 4, to: 10 }
+    season: { from: 4, to: 10 },
+    imports: [{ from: 11, to: 3, origin: 'France, Italy, Belgium' }]
   },
   {
     name: 'Kürbis',
@@ -274,7 +330,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     name: 'Lauch',
     aliases: ['Porree', 'Leek', 'Leeks', 'Lauchstange', 'Lauchstangen', 'Breitlauch', 'Tỏi tây'],
     kind: 'vegetable',
-    season: { from: 9, to: 3 }
+    season: { from: 9, to: 3 },
+    imports: [{ from: 4, to: 4, origin: 'the Netherlands' }]
   },
   {
     name: 'Litschis',
@@ -286,7 +343,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     name: 'Lollo Bionda',
     aliases: ['Lollo bionda letuce', 'Lollo bionda lettuce', 'Lollo Rosso', 'Lollo'],
     kind: 'vegetable',
-    season: { from: 4, to: 11 }
+    season: { from: 4, to: 11 },
+    imports: [{ from: 12, to: 3, origin: 'France, Italy' }]
   },
   {
     name: 'Mandarinen',
@@ -311,7 +369,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     name: 'Mangold',
     aliases: ['Swiss chard', 'Chard', 'Rainbow chard', 'Cải cầu vồng'],
     kind: 'vegetable',
-    season: { from: 5, to: 10 }
+    season: { from: 5, to: 10 },
+    imports: [{ from: 12, to: 4 }]
   },
   {
     name: 'Melonen',
@@ -332,7 +391,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Dưa vàng'
     ],
     kind: 'fruit',
-    season: { from: 6, to: 9 }
+    season: { from: 6, to: 9 },
+    imports: [{ from: 4, to: 5, origin: 'Spain, Italy' }]
   },
   {
     name: 'Mirabellen',
@@ -381,7 +441,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Cải chíp'
     ],
     kind: 'vegetable',
-    season: { from: 10, to: 12 }
+    season: { from: 10, to: 12 },
+    imports: [{ from: 1, to: 9, origin: 'the Netherlands, Thailand' }]
   },
   {
     name: 'Paprika',
@@ -404,7 +465,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Ớt chuông'
     ],
     kind: 'vegetable',
-    season: { from: 6, to: 10 }
+    season: { from: 6, to: 10 },
+    imports: [{ from: 11, to: 5, origin: 'Spain, the Netherlands' }]
   },
   {
     name: 'Pastinaken',
@@ -438,7 +500,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Xuân đào'
     ],
     kind: 'fruit',
-    season: { from: 7, to: 9 }
+    season: { from: 7, to: 9 },
+    imports: [{ from: 6, to: 6, origin: 'Spain' }]
   },
   {
     name: 'Pflaumen',
@@ -455,17 +518,37 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Zwetschken'
     ],
     kind: 'fruit',
-    season: { from: 8, to: 9 }
+    season: { from: 8, to: 9 },
+    imports: [
+      { from: 6, to: 7, origin: 'Southern Europe' },
+      { from: 10, to: 10, origin: 'Southern Europe' }
+    ]
   },
   {
     name: 'Preiselbeeren',
     aliases: ['Lingonberries', 'Preiselbeere', 'Lingonberry', 'Cowberries'],
     kind: 'fruit',
-    season: { from: 8, to: 10 }
+    season: { from: 8, to: 10 },
+    imports: [
+      { from: 11, to: 11 },
+      { from: 1, to: 1 }
+    ]
   },
   { name: 'Quitten', aliases: ['Quitte', 'Quince', 'Quinces', 'Mộc qua'], kind: 'fruit', season: { from: 10, to: 11 } },
-  { name: 'Radicchio', aliases: ['Red chicory', 'Radicchio rosso'], kind: 'vegetable', season: { from: 6, to: 11 } },
-  { name: 'Radieschen', aliases: ['Radishes', 'Radish', 'Củ cải đỏ'], kind: 'vegetable', season: { from: 4, to: 10 } },
+  {
+    name: 'Radicchio',
+    aliases: ['Red chicory', 'Radicchio rosso'],
+    kind: 'vegetable',
+    season: { from: 6, to: 11 },
+    imports: [{ from: 12, to: 5, origin: 'Italy, France' }]
+  },
+  {
+    name: 'Radieschen',
+    aliases: ['Radishes', 'Radish', 'Củ cải đỏ'],
+    kind: 'vegetable',
+    season: { from: 4, to: 10 },
+    imports: [{ from: 3, to: 3 }]
+  },
   {
     name: 'Rettich',
     aliases: ['Radi', 'White radish', 'Daikon', 'Weißer Rettich', 'Daikon radish', 'Mooli', 'Củ cải', 'Củ cải trắng'],
@@ -485,7 +568,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Xà lách romaine'
     ],
     kind: 'vegetable',
-    season: { from: 5, to: 11 }
+    season: { from: 5, to: 11 },
+    imports: [{ from: 12, to: 4, origin: 'Italy, France' }]
   },
   {
     name: 'Rosenkohl',
@@ -509,7 +593,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     name: 'Rucola',
     aliases: ['Rauke', 'Arugula', 'Rocket', 'Rukola', 'Ruccola', 'Rocket salad'],
     kind: 'vegetable',
-    season: { from: 3, to: 11 }
+    season: { from: 3, to: 11 },
+    imports: [{ from: 12, to: 2 }]
   },
   {
     name: 'Sauerkirschen',
@@ -577,7 +662,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Cần tây'
     ],
     kind: 'vegetable',
-    season: { from: 6, to: 11 }
+    season: { from: 6, to: 11 },
+    imports: [{ from: 12, to: 5, origin: 'Italy, Israel' }]
   },
   {
     name: 'Steckrüben',
@@ -610,7 +696,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Cà chua bi'
     ],
     kind: 'vegetable',
-    season: { from: 5, to: 10 }
+    season: { from: 5, to: 10 },
+    imports: [{ from: 11, to: 4, origin: 'Spain, the Netherlands' }]
   },
   {
     name: 'Topinambur',
@@ -622,7 +709,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     name: 'Wassermelonen',
     aliases: ['Wassermelone', 'Wassermelon', 'Watermelon', 'Dưa hấu', 'Watermelons'],
     kind: 'fruit',
-    season: { from: 6, to: 9 }
+    season: { from: 6, to: 9 },
+    imports: [{ from: 5, to: 5, origin: 'Spain, Italy, Turkey' }]
   },
   {
     name: 'Weintrauben',
@@ -641,7 +729,11 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Red grapes'
     ],
     kind: 'fruit',
-    season: { from: 9, to: 10 }
+    season: { from: 9, to: 10 },
+    imports: [
+      { from: 11, to: 5, origin: 'South America, South Africa' },
+      { from: 6, to: 8, origin: 'the Mediterranean' }
+    ]
   },
   {
     name: 'Weißkohl',
@@ -668,7 +760,8 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
     name: 'Zucchini',
     aliases: ['Zucchetti', 'Courgette', 'Courgettes', 'Zucchinis', 'Courgetti', 'Bí ngòi'],
     kind: 'vegetable',
-    season: { from: 6, to: 10 }
+    season: { from: 6, to: 10 },
+    imports: [{ from: 11, to: 5, origin: 'Spain, Italy' }]
   },
   {
     name: 'Zuckermais',
@@ -687,7 +780,11 @@ export const SEASON_CALENDAR: readonly CalendarEntry[] = [
       'Bắp Mỹ'
     ],
     kind: 'vegetable',
-    season: { from: 8, to: 10 }
+    season: { from: 8, to: 10 },
+    imports: [
+      { from: 5, to: 5 },
+      { from: 7, to: 7 }
+    ]
   },
   {
     name: 'Zuckerschoten',

@@ -1,5 +1,5 @@
 import type { LocalDate, PantryItem } from '~~/types/pantry';
-import type { CalendarEntry, Month, Season } from '~~/types/season';
+import type { CalendarEntry, ImportWindow, Month, Season } from '~~/types/season';
 import { normName } from '~~/utils/pantry/ids';
 
 export function isMonth(v: unknown): v is Month {
@@ -87,18 +87,44 @@ export function matchCalendar(calendar: readonly CalendarEntry[], names: readonl
   return undefined;
 }
 
+/** "From Spain, Italy", or "Imported" when the sources name no country. */
+export function importText({ origin }: ImportWindow): string {
+  return origin ? `From ${origin}` : 'Imported';
+}
+
+/** The import months the calendar knows for an item, by its name or an alias. */
+export function importsOf(calendar: readonly CalendarEntry[], item: Pick<PantryItem, 'name' | 'aliases'>) {
+  return matchCalendar(calendar, [item.name, ...item.aliases])?.imports ?? [];
+}
+
 /**
- * The items with a season of their own, by group. Within a group: what ends this month, then what is in stock,
- * then by how soon the season starts, then by name.
+ * The items with a season of their own, by group. Shops import from everywhere, so an item out of season can
+ * still be good: the calendar's import months count too, below the season itself. Within a group: what ends this
+ * month, then what is in stock, then by how soon it starts, then by name.
  */
-export function seasonalItems(items: readonly PantryItem[], month: Month): SeasonalItem[] {
+export function seasonalItems(
+  items: readonly PantryItem[],
+  month: Month,
+  calendar: readonly CalendarEntry[] = []
+): SeasonalItem[] {
   const first = (yes: boolean) => (yes ? 0 : 1);
+  const next = ((month % 12) + 1) as Month;
   return items
-    .flatMap((item) => {
-      if (!item.season) return [];
-      const until = monthsUntil(item.season, month);
-      const group: SeasonGroup = until === 0 ? 'now' : until <= SOON_MONTHS ? 'soon' : 'off';
-      return [{ item, season: item.season, until, group, endsThisMonth: until === 0 && item.season.to === month }];
+    .flatMap((item): SeasonalItem[] => {
+      const { season } = item;
+      if (!season) return [];
+      const imports = importsOf(calendar, item);
+      const untilSeason = monthsUntil(season, month);
+      const soonest = [...imports].sort((a, b) => monthsUntil(a, month) - monthsUntil(b, month))[0];
+      const imported = soonest && monthsUntil(soonest, month) < untilSeason ? soonest : undefined;
+      const until = imported ? monthsUntil(imported, month) : untilSeason;
+      const group: SeasonGroup =
+        untilSeason === 0 ? 'now' : until === 0 ? 'import' : until <= SOON_MONTHS ? 'soon' : 'off';
+      const endsThisMonth =
+        group === 'now'
+          ? season.to === month
+          : group === 'import' && ![season, ...imports].some((window) => inSeason(window, next));
+      return [{ item, season, imported, until, group, endsThisMonth }];
     })
     .sort(
       (a, b) =>
@@ -110,14 +136,17 @@ export function seasonalItems(items: readonly PantryItem[], month: Month): Seaso
     );
 }
 
-/** In season now, starting within `SOON_MONTHS`, or further out. */
-export type SeasonGroup = 'now' | 'soon' | 'off';
+/** In season now, out of season but well imported, starting within `SOON_MONTHS`, or further out. */
+export type SeasonGroup = 'now' | 'import' | 'soon' | 'off';
 export const SOON_MONTHS = 2;
-const GROUP_ORDER: Record<SeasonGroup, number> = { now: 0, soon: 1, off: 2 };
+const GROUP_ORDER: Record<SeasonGroup, number> = { now: 0, import: 1, soon: 2, off: 3 };
 
 export interface SeasonalItem {
   item: PantryItem;
   season: Season;
+  /** The import months that are on now, or that start before the season does. */
+  imported?: ImportWindow;
+  /** Months until the season or those imports start; 0 while either is on. */
   until: number;
   group: SeasonGroup;
   endsThisMonth: boolean;

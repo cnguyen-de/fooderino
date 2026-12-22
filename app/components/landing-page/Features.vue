@@ -32,7 +32,7 @@ const featureList: FeaturesProps[] = [
     icon: 'leaf',
     title: 'Seasons',
     description:
-      'See which fruits and vegetables are in season in Germany this month and what’s coming next. In-season items come first in shopping suggestions.'
+      'See which fruits and vegetables are good this month, in season in Germany or well imported, and what’s coming next. In-season items come first in shopping suggestions.'
   },
   {
     icon: 'history',
