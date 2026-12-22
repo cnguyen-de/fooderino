@@ -7,7 +7,7 @@ export default defineNuxtRouteMiddleware((to) => {
   if (to.path === '/recipe' || to.path.startsWith('/recipe/')) return navigateTo('/cook/recipes', { replace: true });
 
   const user = useSupabaseUser();
-  const protectedAppRoutes = ['/home', '/shop', '/household', '/settings', '/cook', '/logs'];
+  const protectedAppRoutes = ['/home', '/shop', '/household', '/settings', '/cook', '/logs', '/seasons'];
   if (protectedAppRoutes.some((path) => to.path === path || to.path.startsWith(path + '/')) && !user.value) {
     return navigateTo('/');
   }

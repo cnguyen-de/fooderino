@@ -2,6 +2,8 @@ const animate = require('tailwindcss-animate');
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ['class'],
+  // A tap leaves :hover stuck on touch screens, which lit up whichever row slid under the finger.
+  future: { hoverOnlyWhenSupported: true },
   safelist: ['dark'],
   prefix: '',
   content: [

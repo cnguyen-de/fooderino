@@ -4,25 +4,33 @@ const { auth } = useSupabaseClient();
 
 const redirectTo = `${useRuntimeConfig().public.baseUrl}/confirm`;
 
-watch(user?.value, () => {
-  if (user.value) {
-    navigateTo('/home');
-  }
+// /confirm finishes a join started from a share link before opening Home.
+watch(user, () => {
+  if (user.value) navigateTo('/confirm');
 });
 </script>
 
 <template>
-  <div class="flex min-h-full flex-col justify-center py-12 text-black dark:text-white sm:px-6 lg:px-8">
-    <h2 class="my-6 px-4 text-center text-3xl font-extrabold">Sign in to your account with</h2>
-    <button
-      class="border-px mx-auto mt-3 max-w-min rounded-full border bg-gradient-to-r px-4 py-2 hover:from-red-600 hover:to-yellow-600 hover:text-white"
-      @click="auth.signInWithOAuth({ provider: 'github', options: { redirectTo } })">
-      Github
-    </button>
-    <button
-      class="border-px mx-auto mt-3 max-w-min rounded-full border bg-gradient-to-r px-4 py-2 hover:from-red-600 hover:to-yellow-600 hover:text-white"
-      @click="auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })">
-      Google
-    </button>
+  <div class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 p-6">
+    <div class="space-y-2 text-center">
+      <p
+        class="bg-gradient-to-r from-red-600 to-amber-500 bg-clip-text text-3xl font-extrabold tracking-tight text-transparent dark:from-orange-400 dark:to-amber-300">
+        FOODERINO<span class="text-primary">.</span>
+      </p>
+      <h1 class="text-sm text-muted-foreground">Sign in to your household’s groceries and recipes.</h1>
+    </div>
+    <div class="space-y-2">
+      <Button
+        v-for="{ provider, name } in [
+          { provider: 'google', name: 'Google' },
+          { provider: 'github', name: 'GitHub' }
+        ]"
+        :key="provider"
+        variant="outline"
+        class="h-11 w-full rounded-xl text-base"
+        @click="auth.signInWithOAuth({ provider, options: { redirectTo } })"
+        >Continue with {{ name }}</Button
+      >
+    </div>
   </div>
 </template>

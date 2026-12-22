@@ -15,7 +15,7 @@ const label = computed(() => {
 
 <template>
   <button
-    class="flex flex-row items-center gap-2 text-xs text-gray-600 dark:text-gray-400"
+    class="flex flex-row items-center gap-2 text-xs text-muted-foreground"
     @click="checkMembership">
     <RefreshCw v-if="status === 'syncing'" class="size-4 animate-spin" />
     <CloudOff v-else-if="status === 'offline'" class="size-4" />

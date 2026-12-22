@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HouseholdGate from '~/components/pantry/HouseholdGate.vue';
 import PantryNotices from '~/components/pantry/PantryNotices.vue';
-import { ChefHat, History, House, Leaf, Settings, ShoppingBasket } from 'lucide-vue-next';
+import { ChefHat, History, House, Leaf, Settings, ShoppingBasket, Users } from 'lucide-vue-next';
 const hydrated = useState<boolean>('sync-hydrated', () => false);
 const route = useRoute();
 const hasDock = computed(() => route.name === 'home' || route.name === 'shop');
@@ -38,35 +38,20 @@ onMounted(() => {
         >
         <nav aria-label="Household and more" class="flex items-center">
           <NuxtLink
-            to="/household"
-            class="rounded-md px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            :aria-current="route.path === '/household' ? 'page' : undefined"
-            >Household</NuxtLink
-          >
-          <NuxtLink
-            to="/seasons"
-            aria-label="Seasons"
-            title="Seasons"
-            class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
-            :aria-current="route.path === '/seasons' ? 'page' : undefined"
-            ><Leaf class="size-4" aria-hidden="true"
+            v-for="link in [
+              { path: '/household', name: 'Household', icon: Users },
+              { path: '/seasons', name: 'Seasons', icon: Leaf },
+              { path: '/logs', name: 'Activity log', icon: History },
+              { path: '/settings', name: 'Settings', icon: Settings }
+            ]"
+            :key="link.path"
+            :to="link.path"
+            :aria-label="link.name"
+            :title="link.name"
+            class="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+            :aria-current="route.path === link.path ? 'page' : undefined"
+            ><component :is="link.icon" class="size-4" aria-hidden="true"
           /></NuxtLink>
-          <NuxtLink
-            to="/logs"
-            aria-label="Activity log"
-            title="Activity log"
-            class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
-            :aria-current="route.path === '/logs' ? 'page' : undefined"
-            ><History class="size-4" aria-hidden="true"
-          /></NuxtLink>
-          <NuxtLink
-            to="/settings"
-            aria-label="Settings"
-            title="Settings"
-            class="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
-            :aria-current="route.path === '/settings' ? 'page' : undefined">
-            <Settings class="size-4" aria-hidden="true" />
-          </NuxtLink>
         </nav>
       </div>
       <nav aria-label="Main navigation" class="grid grid-cols-3 gap-1 rounded-lg bg-muted p-0.5">
@@ -79,13 +64,13 @@ onMounted(() => {
           :key="tab.path"
           :to="tab.path"
           :aria-current="active(tab.path) ? 'page' : undefined"
-          class="flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+          class="flex items-center justify-center gap-1.5 rounded-md px-1 py-1.5 text-sm font-medium transition-colors"
           :class="
             active(tab.path)
               ? 'bg-background text-primary shadow-sm'
               : 'text-muted-foreground hover:text-foreground'
           "
-          ><component :is="tab.icon" class="size-4" aria-hidden="true" />{{ tab.name }}</NuxtLink
+          ><component :is="tab.icon" class="size-4 shrink-0" aria-hidden="true" />{{ tab.name }}</NuxtLink
         >
       </nav>
     </header>

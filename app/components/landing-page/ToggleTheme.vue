@@ -4,7 +4,7 @@ import { useStorage } from '@vueuse/core';
 import { Moon, Sun } from 'lucide-vue-next';
 
 const isPreferredDark = useMediaQuery('(prefers-color-scheme: dark)');
-const userColor = useStorage('userColor', `${isPreferredDark} ? 'dark' : 'light'`);
+const userColor = useStorage('userColor', isPreferredDark.value ? 'dark' : 'light');
 const mode = useColorMode();
 const toggleTheme = () => {
   mode.value = mode.value === 'dark' ? 'light' : 'dark';
