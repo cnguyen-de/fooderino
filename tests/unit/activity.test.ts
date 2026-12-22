@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildActivity } from '~~/utils/activity';
+import { buildActivity, joinRuns } from '~~/utils/activity';
 import { projectPantry, readDeviceRows } from '~~/utils/pantry-projection';
 import type { FooderinoDb } from '~~/utils/db';
 import { FakeServer, HOUSEHOLD } from '../support/fake-server';
@@ -67,5 +67,27 @@ describe('household activity', () => {
       detail: '2 → 3 at home'
     });
     expect(entries.find((e) => e.description === 'Used 1')?.names).toBe('Eggs');
+  });
+
+  it('reads a run of taps on one item as one change, and never hides what happened in between', async () => {
+    let now = Date.parse('2026-11-18T10:00:00.000Z');
+    const d = await makeDevice(new FakeServer().transport(ALICE), HOUSEHOLD, () => new Date((now += 1_000)));
+    const eggs = (await d.ops.createItem({ name: 'Eggs', amount: 5 }))!;
+    const milk = (await d.ops.createItem({ name: 'Milk', amount: 5 }))!;
+    for (let i = 0; i < 3; i++) await d.ops.useUp(eggs);
+    await d.ops.useUp(milk);
+    await d.ops.useUp(eggs);
+    await d.ops.addStock(eggs, 1);
+    now += 10 * 60_000;
+    await d.ops.addStock(eggs, 1);
+
+    const runs = joinRuns(await activity(d.db)).filter((e) => e.home);
+
+    expect(runs.map(({ names, description, detail, count }) => [names, description, detail, count])).toEqual([
+      ['Eggs', 'Adjusted stock', '2 → 3 at home', 1],
+      ['Eggs', 'Adjusted stock', '2 → 2 at home', 2],
+      ['Milk', 'Used 1', '5 → 4 at home', 1],
+      ['Eggs', 'Used 3', '5 → 2 at home', 3]
+    ]);
   });
 });

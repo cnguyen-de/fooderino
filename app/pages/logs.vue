@@ -1,7 +1,21 @@
 <script setup lang="ts">
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Search, SlidersHorizontal, Trash2 } from 'lucide-vue-next';
+import type { Component } from 'vue';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  Merge,
+  PackageOpen,
+  Plus,
+  Search,
+  ShoppingCart,
+  SlidersHorizontal,
+  Trash2,
+  Undo2
+} from 'lucide-vue-next';
 import ItemSheet from '~/components/pantry/ItemSheet.vue';
 import type { ItemId } from '~~/types/pantry';
+import { joinRuns, type ActivityEntry } from '~~/utils/activity';
 const { activity, view, ready, historyComplete } = usePantry();
 const { state } = useHousehold();
 const user = useSupabaseUser();
@@ -31,11 +45,11 @@ watch([query, itemFilter], () => {
   limit.value = 100;
 });
 const groups = computed(() => {
-  const days = new Map<string, { label: string; entries: typeof filtered.value }>();
+  const days = new Map<string, { label: string; entries: ReturnType<typeof joinRuns> }>();
   const today = new Date().toDateString();
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
-  for (const entry of filtered.value.slice(0, limit.value)) {
+  for (const entry of joinRuns(filtered.value.slice(0, limit.value))) {
     const date = new Date(entry.at);
     const key = date.toDateString();
     const label =
@@ -50,14 +64,18 @@ const groups = computed(() => {
   }
   return [...days.values()];
 });
-const icon = (kind: string) =>
-  kind === 'purchase' || kind === 'tick'
-    ? ArrowDownLeft
-    : kind === 'consume' || kind === 'use'
-      ? ArrowUpRight
-      : kind === 'waste'
-        ? Trash2
-        : SlidersHorizontal;
+const ICONS: Partial<Record<ActivityEntry['kind'], Component>> = {
+  purchase: ArrowDownLeft,
+  tick: ArrowDownLeft,
+  consume: ArrowUpRight,
+  use: ArrowUpRight,
+  waste: Trash2,
+  create: Plus,
+  want: ShoppingCart,
+  unpack: PackageOpen,
+  merge: Merge,
+  undo: Undo2
+};
 </script>
 <template>
   <NuxtLayout name="app">
@@ -88,7 +106,7 @@ const icon = (kind: string) =>
         </h2>
         <div v-for="entry in group.entries" :key="entry.id" class="flex gap-2.5 rounded-lg bg-muted/30 px-2.5 py-2">
           <span class="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
-            ><component :is="icon(entry.kind)" class="size-3.5" aria-hidden="true"
+            ><component :is="ICONS[entry.kind] ?? SlidersHorizontal" class="size-3.5" aria-hidden="true"
           /></span>
           <div class="min-w-0 flex-1">
             <div class="flex items-baseline justify-between gap-2">
@@ -107,7 +125,8 @@ const icon = (kind: string) =>
                 ><template v-if="entry.detail">
                   · <span class="tabular-nums">{{ entry.detail }}</span></template
                 >
-                · {{ actorName(entry.actor, entry.pending) }}</span
+                <template v-if="entry.count > 1"> · {{ entry.count }} changes</template> ·
+                {{ actorName(entry.actor, entry.pending) }}</span
               >
             </p>
             <span v-if="entry.pending" class="text-[10px] text-primary">Waiting to sync</span>

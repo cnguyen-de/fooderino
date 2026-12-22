@@ -1,4 +1,4 @@
-import type { CommandKind, CommandLogRow, Item, ItemEvent, ItemId } from '~~/types/pantry';
+import type { CommandKind, CommandLogRow, Item, ItemEvent, ItemId, Unit } from '~~/types/pantry';
 import type { QueuedCommand } from '~~/types/sync';
 import { formatAmount } from '~~/utils/pantry';
 
@@ -12,6 +12,8 @@ export interface ActivityEntry {
   detail: string;
   kind: CommandKind | ItemEvent['kind'];
   pending: boolean;
+  /** Set when the change only moved the amount at home, so a run of taps can read as one. */
+  home?: { before: number; after: number; unit: Unit };
 }
 
 const labels: Record<CommandKind, string> = {
@@ -51,10 +53,13 @@ export function buildActivity(input: {
     const qty = (n: number) => formatAmount(n, item?.unit ?? 'count');
     let description = labels[kind as CommandKind] ?? 'Changed item';
     let detail = '';
+    let home: ActivityEntry['home'];
+    const unit = item?.unit ?? 'count';
     if (event?.kind === 'purchase') description = `Bought ${qty(event.qty)}`;
     if (event?.kind === 'consume' || event?.kind === 'waste') {
       description = `${event.kind === 'waste' ? 'Binned' : 'Used'} ${qty(event.qty)}`;
       detail = `${qty(event.after + event.qty)} → ${qty(event.after)} at home`;
+      if (event.kind === 'consume') home = { before: event.after + event.qty, after: event.after, unit };
     }
     if (event?.kind === 'correction') {
       description = kind === 'undo' || event.reverses ? 'Undid change' : 'Adjusted stock';
@@ -66,6 +71,8 @@ export function buildActivity(input: {
       if (event.before.best_before !== event.after.best_before)
         changes.push(`Best before: ${event.after.best_before ?? 'cleared'}`);
       detail = changes.join(' · ');
+      if (description === 'Adjusted stock' && changes.length === 1 && event.before.amount !== event.after.amount)
+        home = { before: event.before.amount, after: event.after.amount, unit };
     }
     if (event?.kind === 'dismiss') description = 'Skipped suggestion';
     result.push({
@@ -77,7 +84,8 @@ export function buildActivity(input: {
       description,
       detail,
       kind: event?.kind ?? kind,
-      pending
+      pending,
+      home
     });
   }
   for (const row of log) {
@@ -102,4 +110,45 @@ export function buildActivity(input: {
     add(event.id, event.occurred_at, event.actor, [event.item_id], event.kind, false, event);
   }
   return result.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.id.localeCompare(a.id));
+}
+
+/** Taps on one item this close together were one change of mind, not several. */
+const RUN_GAP_MS = 5 * 60_000;
+
+/**
+ * Joins runs of taps on one item into a single entry: five taps on + read "5 → 10 at home". Takes and returns
+ * entries newest first. Only an unbroken run joins, so nothing that happened in between is hidden.
+ */
+export function joinRuns(entries: readonly ActivityEntry[]): (ActivityEntry & { count: number })[] {
+  const joined: (ActivityEntry & { count: number })[] = [];
+  let oldestAt = 0;
+  for (const entry of entries) {
+    const at = Date.parse(entry.at);
+    const last = joined[joined.length - 1];
+    if (
+      last?.home &&
+      entry.home &&
+      last.itemIds[0] === entry.itemIds[0] &&
+      last.actor === entry.actor &&
+      last.pending === entry.pending &&
+      last.home.before === entry.home.after &&
+      oldestAt - at <= RUN_GAP_MS
+    ) {
+      const home = { ...last.home, before: entry.home.before };
+      const qty = (n: number) => formatAmount(n, home.unit);
+      const used = last.kind === 'consume' && entry.kind === 'consume';
+      joined[joined.length - 1] = {
+        ...last,
+        home,
+        kind: used ? 'consume' : 'correction',
+        description: used ? `Used ${qty(home.before - home.after)}` : 'Adjusted stock',
+        detail: `${qty(home.before)} → ${qty(home.after)} at home`,
+        count: last.count + 1
+      };
+    } else {
+      joined.push({ ...entry, count: 1 });
+    }
+    oldestAt = at;
+  }
+  return joined;
 }
