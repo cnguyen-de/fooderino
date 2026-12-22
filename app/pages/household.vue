@@ -4,6 +4,15 @@ import QRCode from 'qrcode';
 import { toast } from 'vue-sonner';
 const household = useHousehold();
 const { state } = household;
+const user = useSupabaseUser();
+/** You first, then everyone else in their usual order. */
+const members = computed(() => {
+  if (state.value.kind !== 'member') return [];
+  const isYou = (id: string | null) => id !== null && id === user.value?.id;
+  return state.value.members
+    .map((member) => ({ ...member, you: isYou(member.user_id) }))
+    .sort((a, b) => Number(b.you) - Number(a.you));
+});
 const qr = ref('');
 const url = ref('');
 const expires = ref('');
@@ -51,13 +60,16 @@ async function copy() {
       <div class="space-y-1">
         <h2 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Members</h2>
         <ul class="divide-y rounded-xl border bg-card">
-          <li v-for="member in state.members" :key="member.id" class="flex h-12 items-center gap-3 px-3 text-sm">
+          <li v-for="member in members" :key="member.id" class="flex h-12 items-center gap-3 px-3 text-sm">
             <span
               class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold uppercase text-primary"
               aria-hidden="true"
               >{{ (member.name || member.email).slice(0, 1) }}</span
             >
-            <span class="min-w-0 flex-1 truncate font-medium">{{ member.name || member.email }}</span>
+            <span class="min-w-0 flex-1 truncate font-medium"
+              >{{ member.name || member.email
+              }}<span v-if="member.you" class="font-normal text-muted-foreground"> · You</span></span
+            >
             <span class="shrink-0 text-xs capitalize text-muted-foreground">{{ member.role }}</span>
           </li>
         </ul>

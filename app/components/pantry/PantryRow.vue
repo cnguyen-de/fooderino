@@ -98,7 +98,7 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
         @click="$emit('list')"
         ><ShoppingCart class="size-4" aria-hidden="true" /><span
           v-if="item.to_buy > 0"
-          class="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-primary"
+          class="absolute right-1.5 top-1.5 size-2 ring-2 ring-background rounded-full bg-primary"
           aria-hidden="true"
       /></Button>
     </template>

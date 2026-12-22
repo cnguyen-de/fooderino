@@ -59,15 +59,17 @@ const status = ({ amount, to_buy }: PantryItem) =>
               <Button
                 variant="ghost"
                 size="icon"
-                class="size-8 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
-                :aria-label="`Add ${item.name} to the shopping list`"
+                class="relative size-9 shrink-0 hover:bg-primary/10 hover:text-primary"
+                :class="item.amount <= 0 || item.to_buy > 0 ? 'text-primary' : 'text-muted-foreground'"
+                :aria-label="`Add ${item.name} to the shopping list${item.to_buy > 0 ? ', already listed' : ''}`"
                 @click="act(() => ops.addToShopping(item.id), `Listed ${item.name}`)"
-                ><ShoppingCart class="size-4" aria-hidden="true"
+                ><ShoppingCart class="size-4" aria-hidden="true" /><span
+                  v-if="item.to_buy > 0"
+                  class="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-background"
+                  aria-hidden="true"
               /></Button>
-            </li>
-          </ul></CollapsibleContent
-        ></Collapsible
-      >
+            </li></ul></CollapsibleContent
+      ></Collapsible>
     </div>
     <ItemSheet :id="selected" @close="selected = null" />
   </NuxtLayout>

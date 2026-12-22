@@ -168,3 +168,8 @@ input[type='search']::-webkit-search-cancel-button {
     @apply bg-background text-foreground;
   }
 }
+
+/* The dark destructive colour is made for button backgrounds; as text it is too dim to read. */
+.dark .text-destructive {
+  color: hsl(0 91% 71%);
+}

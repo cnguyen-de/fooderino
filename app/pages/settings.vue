@@ -21,7 +21,7 @@ const HEADING = 'text-[11px] font-semibold uppercase tracking-widest text-muted-
         <h2 :class="HEADING">Account</h2>
         <div class="flex items-center gap-3 rounded-xl border bg-card p-3">
           <Avatar class="size-10 shrink-0">
-            <AvatarImage :src="user?.user_metadata.picture" alt="" />
+            <AvatarImage v-if="user?.user_metadata.picture" :src="user.user_metadata.picture" alt="" />
             <AvatarFallback>{{
               user?.user_metadata.name
                 ?.split(' ')

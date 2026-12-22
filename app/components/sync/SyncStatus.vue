@@ -8,7 +8,7 @@ const label = computed(() => {
   if (status.value === 'offline') return 'Offline — changes are saved locally';
   if (status.value === 'error') return 'Sync delayed — retry now';
   return lastSyncedAt.value
-    ? `Synced ${new Date(lastSyncedAt.value).toLocaleTimeString()}`
+    ? `Synced ${new Date(lastSyncedAt.value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
     : 'Synced';
 });
 </script>
