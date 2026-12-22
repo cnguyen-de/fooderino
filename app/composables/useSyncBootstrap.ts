@@ -11,18 +11,26 @@ export function useSyncBootstrap() {
   const { start, stop } = useSyncEngine();
   const hydrated = useState<boolean>('sync-hydrated', () => false);
 
-  async function boot(userId: string | null): Promise<void> {
-    if (!userId) {
-      stop();
-      hydrated.value = false;
-      return;
-    }
+  let boots = 0;
+  let accounts: Promise<unknown> = Promise.resolve();
 
-    await resolveAccountChange(userId);
+  async function boot(userId: string | null): Promise<void> {
+    const mine = ++boots;
+    const isCurrent = () => mine === boots;
+    // First, so the last account's running work cannot write into the next one's data.
+    stop();
+    hydrated.value = false;
+    if (!userId) return;
+
+    // One at a time: two switches at once could leave the data marked as the wrong account's.
+    accounts = accounts.catch(() => {}).then(() => (isCurrent() ? resolveAccountChange(userId) : null));
+    await accounts;
+    const { hydrated_at } = await getSyncState(db);
+    if (!isCurrent()) return;
     // A device that has pulled before opens at once; a first launch waits for one attempt.
-    hydrated.value = (await getSyncState(db)).hydrated_at !== null;
+    hydrated.value = hydrated_at !== null;
     await start();
-    hydrated.value = true;
+    if (isCurrent()) hydrated.value = true;
   }
 
   onMounted(() => {

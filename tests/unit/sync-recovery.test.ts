@@ -4,10 +4,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSupabaseTransport } from '~/utils/supabase-transport';
 import { useSyncEngine } from '~/composables/useSyncEngine';
 
-const engine = vi.hoisted(() => ({ syncMembership: vi.fn(), sync: vi.fn(), flush: vi.fn() }));
+const engine = vi.hoisted(() => ({ syncMembership: vi.fn(), sync: vi.fn(), flush: vi.fn(), close: vi.fn() }));
 vi.mock('~~/utils/sync-engine', async (original) => ({
   ...(await original<typeof import('~~/utils/sync-engine')>()),
-  createSyncEngine: () => engine
+  createSyncEngine: () => ({ ...engine })
 }));
 vi.mock('~~/utils/sync-state', () => ({ getSyncState: async () => ({ household_id: null }) }));
 vi.mock('~/composables/usePantry', () => ({ recordRejections: vi.fn() }));
@@ -50,4 +50,28 @@ it('recovers from a failed push on the same connection and cancels future checks
     session.stop();
   }
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('starts a fresh session when the last one was stopped before its start finished', async () => {
+  vi.stubGlobal('useState', (_key: string, init: () => unknown) => ref(init()));
+  vi.stubGlobal('useSupabaseUser', () => ref({ id: 'alice' }));
+  const channel = { on: vi.fn().mockReturnThis(), subscribe: vi.fn().mockReturnThis() };
+  vi.stubGlobal('useSupabaseClient', () => ({ channel: () => channel, removeChannel: vi.fn() }));
+  engine.sync.mockClear();
+  engine.close.mockClear();
+  let answer = () => {};
+  engine.syncMembership.mockImplementationOnce(() => new Promise<void>((resolve) => (answer = resolve)));
+  const session = useSyncEngine();
+  try {
+    const first = session.start();
+    session.stop();
+    expect(engine.close).toHaveBeenCalledOnce();
+    const second = session.start();
+    answer();
+    await Promise.all([first, second]);
+    expect(engine.sync).toHaveBeenCalledOnce();
+    expect(session.lastSyncedAt.value).not.toBeNull();
+  } finally {
+    session.stop();
+  }
 });

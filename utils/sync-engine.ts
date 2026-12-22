@@ -1,3 +1,4 @@
+import type { Table } from 'dexie';
 import type { Command, CommandId, HouseholdId, Instant } from '~~/types/pantry';
 import type {
   HouseholdRows,
@@ -50,6 +51,14 @@ export class TransportRefused extends Error {
   override name = 'TransportRefused';
 }
 
+/** The session that owned this engine ended. Whatever it was doing stops where it is. */
+export class EngineClosed extends Error {
+  override name = 'EngineClosed';
+  constructor() {
+    super('The sync session has ended');
+  }
+}
+
 /** Household data cannot be reset while commands for the old household wait to sync. */
 export class PendingCommandsError extends Error {
   override name = 'PendingCommandsError';
@@ -65,6 +74,8 @@ export interface SyncEngineOptions {
   db: FooderinoDb;
   transport: SyncTransport;
   onRejection?: (notices: RejectionNotice[]) => void;
+  /** Metadata edits the server refused. They are dropped, so the device shows the server's version again. */
+  onRefusal?: (sheets: PendingSheet[]) => void;
 }
 
 const nowInstant = () => new Date().toISOString() as Instant;
@@ -73,7 +84,39 @@ function toCommand({ created_seq: _, ...command }: QueuedCommand): Command {
   return command as Command;
 }
 
-export function createSyncEngine({ db, transport, onRejection = () => {} }: SyncEngineOptions) {
+export function createSyncEngine({
+  db,
+  transport: network,
+  onRejection = () => {},
+  onRefusal = () => {}
+}: SyncEngineOptions) {
+  let closed = false;
+  function assertOpen(): void {
+    if (closed) throw new EngineClosed();
+  }
+
+  /** Requests go out under whoever is signed in now, so a closed engine must not send its own. */
+  async function online<T>(request: () => Promise<T>): Promise<T> {
+    assertOpen();
+    const answer = await request();
+    assertOpen();
+    return answer;
+  }
+  const transport: SyncTransport = {
+    applyCommands: (batch) => online(() => network.applyCommands(batch)),
+    pull: (table, household, afterSeq, limit) => online(() => network.pull(table, household, afterSeq, limit)),
+    pushSheets: (table, sheets) => online(() => network.pushSheets(table, sheets)),
+    myHousehold: () => online(() => network.myHousehold())
+  };
+
+  /** Checked inside the transaction: an account switch wipes these tables right after closing the engine. */
+  function write(tables: Table[], work: () => Promise<void>): Promise<void> {
+    return db.transaction('rw', tables, async () => {
+      assertOpen();
+      await work();
+    });
+  }
+
   const householdTables = () => HOUSEHOLD_STORES.map((s) => db.table(s));
 
   /** Never lets an older version of a row replace a newer one, whatever order rows arrive in. */
@@ -88,7 +131,7 @@ export function createSyncEngine({ db, transport, onRejection = () => {} }: Sync
     HOUSEHOLD_TABLES.find((d) => d.store === store) as unknown as HouseholdTableDef<S>;
 
   async function updateState(fn: (s: SyncStateRow) => SyncStateRow): Promise<void> {
-    await db.transaction('rw', db.syncState, async () => {
+    await write([db.syncState], async () => {
       await db.syncState.put({ ...fn(await getSyncState(db)), key: SYNC_STATE_KEY });
     });
   }
@@ -103,7 +146,7 @@ export function createSyncEngine({ db, transport, onRejection = () => {} }: Sync
     });
     const notices: RejectionNotice[] = [];
 
-    await db.transaction('rw', [db.items, db.bag, db.events, db.log, db.commands, db.edits], async () => {
+    await write([db.items, db.bag, db.events, db.log, db.commands, db.edits], async () => {
       await putNewer(tableDef('items'), response.items);
       await putNewer(tableDef('bag'), response.bag);
       await putNewer(tableDef('events'), response.events);
@@ -174,12 +217,13 @@ export function createSyncEngine({ db, transport, onRejection = () => {} }: Sync
       const { landed, refused } = await pushEach(ready, (rows) => transport.pushSheets(def, rows));
       if (refused.length > 0) console.warn(`[sync] the server refused ${refused.length} ${def.store} sheet(s); dropped them`);
 
-      await db.transaction('rw', db.table(def.store), db.edits, async () => {
+      await write([db.table(def.store), db.edits], async () => {
         await putNewer(def, landed);
         for (const sent of ready) {
           if ((await db.edits.get(sent.id))?.updated_at === sent.updated_at) await db.edits.delete(sent.id);
         }
       });
+      if (refused.length > 0) onRefusal(refused);
     }
   }
 
@@ -204,7 +248,7 @@ export function createSyncEngine({ db, transport, onRejection = () => {} }: Sync
     }
 
     // One transaction for every table, so the view never sees half a pull.
-    await db.transaction('rw', [...householdTables(), db.edits, db.syncState], async () => {
+    await write([...householdTables(), db.edits, db.syncState], async () => {
       const state = await getSyncState(db);
       if (state.household_id !== household) return;
       const next = { ...state.cursors };
@@ -248,7 +292,7 @@ export function createSyncEngine({ db, transport, onRejection = () => {} }: Sync
     if (pending > 0) throw new PendingCommandsError(pending);
     // A transient network failure leaves the old household and its edits intact for retry.
     await pushEdits();
-    await db.transaction('rw', [...householdTables(), db.edits, db.syncState], async () => {
+    await write([...householdTables(), db.edits, db.syncState], async () => {
       await Promise.all([...householdTables(), db.edits].map((t) => t.clear()));
       const state = await getSyncState(db);
       await db.syncState.put({ ...state, household_id: next, cursors: {}, hydrated_at: null });
@@ -288,6 +332,10 @@ export function createSyncEngine({ db, transport, onRejection = () => {} }: Sync
   }
 
   return {
+    /** Ends the session. Running work stops before its next request or write; unanswered changes stay queued. */
+    close(): void {
+      closed = true;
+    },
     sync,
     /** Sends both outboxes and resolves when they are as empty as the network allows. */
     flush: () => sync('push'),

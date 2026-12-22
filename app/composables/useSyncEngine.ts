@@ -1,4 +1,6 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { toast } from 'vue-sonner';
+import type { PendingSheet } from '~~/types/sync';
 import { createSyncEngine, type SyncEngine } from '~~/utils/sync-engine';
 import { createSupabaseTransport } from '~/utils/supabase-transport';
 import { HOUSEHOLD_TABLES } from '~~/utils/sync-registry';
@@ -24,6 +26,18 @@ let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let retryDelay = 2_000;
 let needsRecovery = false;
 let active = 0;
+
+/** A dropped edit puts the old version back on screen, so say why. */
+function reportRefusal(sheets: readonly PendingSheet[]): void {
+  const [first] = sheets;
+  const what =
+    sheets.length > 1
+      ? `${sheets.length} changes`
+      : first && 'name' in first
+        ? `your change to ${first.name}`
+        : 'a change';
+  toast.error(`Could not save ${what}. The last saved version is back.`);
+}
 
 export function useSyncEngine() {
   const status = useState<'idle' | 'syncing' | 'offline' | 'error'>('sync-status', () => 'idle');
@@ -146,7 +160,12 @@ export function useSyncEngine() {
 
   async function runStart(): Promise<void> {
     stop();
-    engine = createSyncEngine({ db, transport: createSupabaseTransport(supabase), onRejection: recordRejections });
+    engine = createSyncEngine({
+      db,
+      transport: createSupabaseTransport(supabase),
+      onRejection: recordRejections,
+      onRefusal: reportRefusal
+    });
     installChangeHook();
     onOffline = () => {
       clearTimer();
@@ -166,13 +185,16 @@ export function useSyncEngine() {
 
   async function start(): Promise<void> {
     if (startInFlight) return startInFlight;
-    startInFlight = runStart().finally(() => {
-      startInFlight = null;
+    const run = runStart().finally(() => {
+      if (startInFlight === run) startInFlight = null;
     });
-    return startInFlight;
+    startInFlight = run;
+    return run;
   }
 
+  /** Ends the session at once: a start still running is abandoned, so the next one begins afresh. */
   function stop(): void {
+    startInFlight = null;
     if (realtimeTimer) clearTimeout(realtimeTimer);
     realtimeTimer = null;
     membershipChanged = false;
@@ -184,6 +206,7 @@ export function useSyncEngine() {
     if (onVisible) document.removeEventListener('visibilitychange', onVisible);
     onOnline = null;
     onVisible = null;
+    engine?.close();
     engine = null;
     clearTimer();
     retryDelay = 2_000;

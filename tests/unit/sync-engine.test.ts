@@ -3,9 +3,10 @@ import type { CookedId, RecipeId } from '~~/types/cook';
 import type { CommandId, HouseholdId, Instant, ItemId, ItemRow, LocalDate } from '~~/types/pantry';
 import type { PendingSheet, QueuedCommand } from '~~/types/sync';
 import { overlaySheets, pendingSheets } from '~~/utils/sheets';
-import { PendingCommandsError, type SyncTransport } from '~~/utils/sync-engine';
+import { resolveAccountChange } from '~~/utils/account';
+import { createSyncEngine, EngineClosed, PendingCommandsError, type SyncTransport } from '~~/utils/sync-engine';
 import { HOUSEHOLD_STORES, wireRow } from '~~/utils/sync-registry';
-import { getSyncState } from '~~/utils/sync-state';
+import { getSyncState, setSyncState } from '~~/utils/sync-state';
 import { FakeServer, HOUSEHOLD, OTHER_HOUSEHOLD } from '../support/fake-server';
 import { makeDevice, project } from '../support/device';
 
@@ -441,6 +442,8 @@ describe('recipe and cooked sheets', () => {
   it('drops a dish the server refuses because its recipe belongs to another household', async () => {
     const server = new FakeServer();
     const device = await makeDevice(server.transport(ALICE), HOUSEHOLD);
+    const onRefusal = vi.fn();
+    const engine = createSyncEngine({ db: device.db, transport: server.transport(ALICE), onRefusal });
     server.recipes.set('00000000-0000-4000-8000-0000000000aa' as RecipeId, {
       ...recipeSheet({ id: '00000000-0000-4000-8000-0000000000aa' as RecipeId, household_id: OTHER_HOUSEHOLD }),
       seq: 1
@@ -448,12 +451,67 @@ describe('recipe and cooked sheets', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await device.db.edits.put(cookedSheet('00000000-0000-4000-8000-0000000000aa' as RecipeId));
 
-    await device.engine.sync('push');
+    await engine.sync('push');
 
     expect(server.cooked.size).toBe(0);
     expect(await device.db.edits.count()).toBe(0);
+    expect(onRefusal).toHaveBeenCalledWith([expect.objectContaining({ store: 'cooked' })]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('refused 1 cooked sheet'));
     warn.mockRestore();
+  });
+});
+
+describe('closing', () => {
+  /** Runs `during` while the server's answer to the first `call` is on its way back. */
+  function interrupt(transport: SyncTransport, call: 'applyCommands' | 'pull', during: () => Promise<void>) {
+    const original = transport[call] as (...args: unknown[]) => Promise<unknown>;
+    let done = false;
+    (transport as unknown as Record<string, unknown>)[call] = async (...args: unknown[]) => {
+      const answer = await original(...args);
+      if (!done) {
+        done = true;
+        await during();
+      }
+      return answer;
+    };
+  }
+
+  it('writes nothing of the last account after a switch wiped it, and sends nothing more', async () => {
+    const server = new FakeServer();
+    const transport = server.transport(ALICE);
+    const device = await makeDevice(transport, HOUSEHOLD as HouseholdId);
+    await setSyncState(device.db, { user_id: ALICE });
+    const milk = await seededItem(server);
+    await device.engine.sync();
+    for (let i = 0; i < 60; i++) await device.ops.addStock(milk, 1);
+    interrupt(transport, 'applyCommands', async () => {
+      device.engine.close();
+      await resolveAccountChange(BOB, device.db);
+    });
+
+    await expect(device.engine.sync()).rejects.toThrow(EngineClosed);
+
+    expect(await device.db.items.count()).toBe(0);
+    expect(await device.db.log.count()).toBe(0);
+    expect(server.batches).toHaveLength(1);
+    expect((await getSyncState(device.db)).household_id).toBeNull();
+  });
+
+  it('keeps unanswered changes queued, so the next session sends them once', async () => {
+    const server = new FakeServer();
+    const transport = server.transport(ALICE);
+    const device = await makeDevice(transport, HOUSEHOLD as HouseholdId);
+    const milk = await seededItem(server);
+    await device.engine.sync();
+    await device.ops.addStock(milk, 1);
+    interrupt(transport, 'applyCommands', async () => device.engine.close());
+    await expect(device.engine.sync()).rejects.toThrow(EngineClosed);
+    expect(await device.db.commands.count()).toBe(1);
+
+    await createSyncEngine({ db: device.db, transport }).sync();
+
+    expect(await device.db.commands.count()).toBe(0);
+    expect((await device.item(milk))?.amount).toBe(2);
   });
 });
 
