@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HouseholdGate from '~/components/pantry/HouseholdGate.vue';
 import PantryNotices from '~/components/pantry/PantryNotices.vue';
-import { ChefHat, History, House, Leaf, CloudOff, Settings, ShoppingBasket, Users } from 'lucide-vue-next';
+import { ChefHat, History, House, Leaf, CloudOff, Megaphone, Settings, ShoppingBasket, Users } from 'lucide-vue-next';
 const hydrated = useState<boolean>('sync-hydrated', () => false);
 const route = useRoute();
 const hasDock = computed(() => route.name === 'home' || route.name === 'shop');
@@ -24,6 +24,7 @@ const TITLES: Record<string, string> = {
   '/seasons': 'Seasons',
   '/logs': 'Activity',
   '/household': 'Household',
+  '/changelog': 'What’s new',
   '/settings': 'Settings'
 };
 useHead({
@@ -59,10 +60,10 @@ onMounted(() => {
       <div class="flex items-center justify-between">
         <NuxtLink
           to="/home"
-          class="bg-gradient-to-r from-red-600 to-amber-500 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-orange-400 dark:to-amber-300"
+          class="shrink-0 bg-gradient-to-r from-red-600 to-amber-500 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-orange-400 dark:to-amber-300"
           >FOODERINO<span class="text-primary">.</span></NuxtLink
         >
-        <nav aria-label="Household and more" class="flex items-center">
+        <nav aria-label="Household and more" class="flex min-w-0 items-center">
           <NuxtLink
             v-if="delayed"
             to="/settings"
@@ -77,6 +78,7 @@ onMounted(() => {
               { path: '/household', name: 'Household', icon: Users },
               { path: '/seasons', name: 'Seasons', icon: Leaf },
               { path: '/logs', name: 'Activity log', icon: History },
+              { path: '/changelog', name: 'What’s new', icon: Megaphone },
               { path: '/settings', name: 'Settings', icon: Settings }
             ]"
             :key="link.path"

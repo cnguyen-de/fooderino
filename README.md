@@ -25,6 +25,8 @@ A local-first grocery list and recipe app built on Nuxt (`ssr: false`), Dexie an
   An imported recipe gets a new id and is skipped when a recipe of that name exists.
 - **Activity** (`/logs`, also linked from each item's editor) shows household changes,
   including pending offline actions. Search by item, member or action, or view one item's history.
+- **What’s new** (`/changelog`) lists changes by day. Add new ones to `utils/changelog.ts`, in words for
+  the people using the app.
 - **Recipes and meals belong to the household.** Every member sees and edits the same recipes.
   An ingredient is either picked from the items, and follows that item through renames and merges,
   or typed as a free name. A cooked dish records its date and the `use` commands that deducted its
