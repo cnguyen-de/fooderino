@@ -144,6 +144,7 @@ export function useHousehold(): HouseholdApi {
   async function move(path: string, key: string, body: Record<string, unknown>): Promise<MoveSummary> {
     const request_id = inflight.get(key) ?? crypto.randomUUID();
     inflight.set(key, request_id);
+    let failure: string | null = null;
     try {
       const result = await $fetch<MoveSummary>(path, {
         method: 'POST',
@@ -153,18 +154,19 @@ export function useHousehold(): HouseholdApi {
         retryStatusCodes: [408, 425, 429, 500, 502, 503, 504]
       });
       inflight.delete(key);
-      error.value = null;
       return result;
     } catch (e) {
       const status = statusOf(e);
       // A definite answer is final; only a lost or failed request keeps its id for the next try.
       if (status !== null && status >= 400 && status < 500) inflight.delete(key);
-      error.value = messageOf(e, 'Could not reach the server.');
+      failure = messageOf(e, 'Could not reach the server.');
       throw e;
     } finally {
       // The server may have moved this user even when the answer was lost.
       await checkMembership();
       await refresh();
+      // Last, because a refresh that works clears the error the caller is about to show.
+      error.value = failure;
     }
   }
 

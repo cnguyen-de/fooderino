@@ -4,7 +4,6 @@ import { clearPendingJoin, savePendingJoin } from '~~/utils/pending-join';
 
 const route = useRoute();
 const user = useSupabaseUser();
-useSyncBootstrap();
 const household = useHousehold();
 
 const phase = ref<'ready' | 'joining' | 'done' | 'failed'>('ready');
@@ -48,7 +47,7 @@ function signIn(): void {
 </script>
 
 <template>
-  <div class="flex h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+  <div class="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
     <template v-if="!user">
       <p>Sign in to join this household.</p>
       <Button @click="signIn">Sign in</Button>
@@ -56,10 +55,10 @@ function signIn(): void {
 
     <template v-else-if="phase === 'ready'">
       <p class="text-lg font-medium">Join this household?</p>
-      <p v-if="current.kind === 'member'" class="text-sm text-gray-600 dark:text-gray-400">
+      <p v-if="current.kind === 'member'" class="text-sm text-muted-foreground">
         You will leave {{ current.household.name }}.
       </p>
-      <label v-if="hasItems" class="flex items-center gap-3 text-sm">
+      <label v-if="hasItems" class="flex max-w-sm items-center gap-3 rounded-xl border p-3 text-left text-sm">
         <Switch :checked="bring" @update:checked="bring = $event" />
         Bring my items along. Items with the same name are merged.
       </label>
@@ -77,7 +76,7 @@ function signIn(): void {
     </template>
 
     <template v-else-if="phase === 'failed'">
-      <p class="text-red-500">{{ message }}</p>
+      <p role="alert" class="text-destructive">{{ message }}</p>
       <Button variant="outline" @click="phase = 'ready'">Try again</Button>
       <NuxtLink to="/home"><Button variant="ghost">Go back</Button></NuxtLink>
     </template>
