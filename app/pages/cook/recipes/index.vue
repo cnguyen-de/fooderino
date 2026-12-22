@@ -29,8 +29,8 @@ const shown = computed(() => {
           ><NuxtLink to="/cook/recipes/new"><Plus class="size-4" />New</NuxtLink></Button
         >
       </div>
-      <div class="flex gap-2">
-        <label class="relative min-w-0 flex-1">
+      <div class="space-y-2">
+        <label class="relative block">
           <Search class="absolute left-2.5 top-2.5 size-4 text-muted-foreground" aria-hidden="true" />
           <Input
             v-model="query"
@@ -38,14 +38,14 @@ const shown = computed(() => {
             placeholder="Name or ingredient…"
             class="h-9 rounded-lg pl-8 text-base" />
         </label>
-        <div role="radiogroup" aria-label="Kind" class="flex shrink-0 gap-0.5 rounded-lg bg-muted p-0.5">
+        <div role="radiogroup" aria-label="Kind" class="grid grid-cols-4 gap-0.5 rounded-lg bg-muted p-0.5">
           <button
             v-for="option in filters"
             :key="option.value"
             type="button"
             role="radio"
             :aria-checked="filter === option.value"
-            class="rounded-md px-2.5 text-sm font-medium transition-colors"
+            class="h-8 rounded-md text-sm font-medium transition-colors"
             :class="filter === option.value ? 'bg-background text-primary shadow-sm' : 'text-muted-foreground'"
             @click="filter = option.value">
             {{ option.label }}

@@ -153,7 +153,8 @@ async function save() {
         placeholder="Steps, in Markdown"
         class="mt-1 rounded-lg bg-muted/50 text-base" />
     </label>
-    <div class="flex gap-2">
+    <div
+      class="sticky bottom-0 -mx-3 flex gap-2 border-t bg-background/95 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
       <Button type="button" variant="ghost" class="h-10" @click="router.back()">Cancel</Button>
       <Button type="submit" class="h-10 flex-1 rounded-lg" :disabled="busy || unreadable">{{
         busy ? 'Saving…' : 'Save recipe'

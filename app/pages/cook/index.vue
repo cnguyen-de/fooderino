@@ -27,7 +27,7 @@ function add(id: RecipeId) {
     <CookNav />
     <div class="space-y-4 p-3">
       <h1 class="text-xl font-semibold tracking-tight">What’s for dinner<span class="text-primary">?</span></h1>
-      <p v-if="!ready" role="status">Loading…</p>
+      <p v-if="!ready" role="status" class="text-sm text-muted-foreground">Loading…</p>
       <template v-else>
         <MealCard :meal="todayMeal" title="Today" />
         <div
@@ -57,17 +57,18 @@ function add(id: RecipeId) {
                   ><span v-if="s.recipe.short" class="text-orange-700 dark:text-orange-300"
                     >{{ s.recipe.short }} short</span
                   ><span v-if="s.expiring" class="text-orange-700 dark:text-orange-300"
-                    >uses {{ s.expiring }} to use soon</span
+                    >uses up {{ s.expiring }} expiring {{ s.expiring === 1 ? 'item' : 'items' }}</span
                   ></span
                 >
               </NuxtLink>
               <Button
-                size="sm"
-                class="h-8 shrink-0 gap-1"
+                variant="ghost"
+                size="icon"
+                class="size-9 shrink-0 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
                 :aria-label="`Add ${s.recipe.name}`"
                 @click="add(s.recipe.id)"
-                ><Plus class="size-4" />Add</Button
-              >
+                ><Plus class="size-4" aria-hidden="true"
+              /></Button>
             </div>
           </section>
           <p

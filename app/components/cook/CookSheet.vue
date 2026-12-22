@@ -48,7 +48,7 @@ async function confirm() {
         <div class="min-w-0">
           <DrawerTitle class="text-base">Cook {{ recipe?.name }}</DrawerTitle
           ><DrawerDescription class="mt-1 text-xs"
-            >Check what you used. Only checked ingredients are taken from home.</DrawerDescription
+            >Checked ingredients are taken from home. You can undo this.</DrawerDescription
           >
         </div>
         <button
@@ -61,27 +61,19 @@ async function confirm() {
       </DrawerHeader>
       <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="confirm">
         <div class="min-h-0 space-y-2 overflow-y-auto px-5 pb-4">
-          <label class="flex items-center justify-between gap-3 rounded-xl bg-muted/40 p-3 text-sm font-medium"
-            >Meal on<Input
-              v-model="date"
-              type="date"
-              :max="today"
-              required
-              aria-label="Meal date"
-              class="h-9 w-40 rounded-lg bg-background text-base"
-          /></label>
           <div v-for="(line, index) in lines" :key="index" class="rounded-xl bg-muted/40 p-3">
             <div class="flex items-center gap-2.5">
               <input
                 v-model="line.include"
                 type="checkbox"
-                class="size-4 shrink-0 accent-primary"
+                class="size-5 shrink-0 accent-primary"
                 :aria-label="`Use ${line.status.ingredient.name}`"
                 :disabled="!itemFor(line) || itemFor(line)!.amount <= 0" />
               <label :for="`cook-qty-${index}`" class="min-w-0 flex-1 truncate text-sm font-medium">{{
                 line.status.ingredient.name
               }}</label>
               <Input
+                v-if="itemFor(line) || choices(line).length"
                 :id="`cook-qty-${index}`"
                 v-model="line.qty"
                 :aria-label="`Quantity of ${line.status.ingredient.name}`"
@@ -92,6 +84,11 @@ async function confirm() {
                 :disabled="!line.include"
                 class="h-9 w-20 shrink-0 rounded-lg bg-background text-base tabular-nums aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-destructive"
                 @focus="active = index" />
+              <span
+                v-else-if="line.status.ingredient.qty"
+                class="shrink-0 text-sm tabular-nums text-muted-foreground"
+                >{{ formatAmount(line.status.ingredient.qty.amount, line.status.ingredient.qty.unit) }}</span
+              >
             </div>
             <FractionChips
               v-if="active === index && line.include && itemFor(line)?.unit === 'count'"
@@ -109,31 +106,42 @@ async function confirm() {
                 {{ choice.name }} · {{ formatAmount(view.byId(choice.id)?.amount ?? 0, choice.unit) }} at home
               </option>
             </select>
-            <p class="mt-1.5 pl-6 text-xs text-muted-foreground">
+            <p class="mt-1 pl-[1.875rem] text-xs text-muted-foreground">
               <template v-if="itemFor(line)"
-                >{{ itemFor(line)!.name }} ·
-                {{
+                ><template v-if="itemFor(line)!.name !== line.status.ingredient.name"
+                  >{{ itemFor(line)!.name }} · </template
+                >{{
                   itemFor(line)!.amount > 0
                     ? `${formatAmount(itemFor(line)!.amount, itemFor(line)!.unit)} at home`
-                    : 'none at home'
+                    : 'None at home'
                 }}</template
               ><template v-else-if="choices(line).length">Choose a match, or leave it unchecked.</template
               ><template v-else>Not tracked at home, nothing to take.</template>
             </p>
-            <p v-if="unitHint(line)" class="mt-1 pl-6 text-xs text-primary">{{ unitHint(line) }}</p>
+            <p v-if="unitHint(line)" class="mt-1 pl-[1.875rem] text-xs text-primary">{{ unitHint(line) }}</p>
           </div>
+          <label class="flex items-center justify-between gap-3 rounded-xl bg-muted/40 p-3 text-sm font-medium"
+            >Meal on<Input
+              v-model="date"
+              type="date"
+              :max="today"
+              required
+              aria-label="Meal date"
+              class="h-9 w-40 rounded-lg bg-background text-base"
+          /></label>
         </div>
         <footer
           class="shrink-0 space-y-2 border-t bg-background px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <p v-if="!check.ok" role="alert" class="text-xs text-destructive">{{ check.problem }}</p>
           <p v-else-if="!validDate" role="alert" class="text-xs text-destructive">Pick today or an earlier day.</p>
-          <p v-else class="text-xs text-muted-foreground">
-            {{ selected }} ingredient{{ selected === 1 ? '' : 's' }} checked. You can undo this afterwards.
-          </p>
           <div class="flex gap-2">
             <Button type="button" variant="ghost" class="h-10" @click="open = false">Cancel</Button
             ><Button type="submit" class="h-10 flex-1 rounded-lg" :disabled="busy || !check.ok || !validDate">{{
-              busy ? 'Adding…' : selected ? 'Use ingredients' : 'Add without using anything'
+              busy
+                ? 'Adding…'
+                : selected
+                  ? `Cook, using ${selected} ingredient${selected === 1 ? '' : 's'}`
+                  : 'Add without using anything'
             }}</Button>
           </div>
         </footer>
