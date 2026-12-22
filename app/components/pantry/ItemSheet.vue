@@ -234,7 +234,13 @@ function focusMerge(vnode: { el: unknown }) {
 }
 watch([merging, matches], () => mergePane.value?.scrollIntoView({ block: 'nearest' }), { flush: 'post' });
 function focusName(vnode: { el: unknown }) {
-  if (props.creating && !draft.value.name) (vnode.el as HTMLElement | null)?.focus?.({ preventScroll: true });
+  const input = vnode.el as HTMLElement | null;
+  if (!props.creating || draft.value.name || !input?.focus) return;
+  input.focus({ preventScroll: true });
+  // The sheet's focus trap starts after this and, having missed it, moves focus to the sheet itself. Take it
+  // back once; later, a tap on empty space may still put the keyboard away.
+  const sheet = input.closest('[role="dialog"]');
+  sheet?.addEventListener('focusin', (e) => e.target === sheet && input.focus({ preventScroll: true }), { once: true });
 }
 function addAlias() {
   const value = alias.value.trim();
