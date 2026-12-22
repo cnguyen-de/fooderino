@@ -21,6 +21,7 @@ import type { PendingSheet, QueuedCommand, RejectionNotice } from '~~/types/sync
 import type { FooderinoDb } from '~~/utils/db';
 import {
   applyCommand,
+  minDate,
   newId,
   normalizeAliases,
   normalizeTags,
@@ -58,7 +59,8 @@ export type ItemEdit = Partial<ItemMetadata & Stock>;
 
 export interface UnpackLine {
   bag_id: BagId;
-  best_before?: LocalDate;
+  /** The date the item has from now on, also when older stock with another date is left. Null clears it; absent keeps it. */
+  best_before?: LocalDate | null;
   /** A place tag added to the item if it has none by that name. */
   place?: string;
 }
@@ -68,6 +70,8 @@ export interface PantryOps {
   createItem(draft: ItemDraft): Promise<ItemId | null>;
   /** Throws a RangeError when the metadata is invalid, such as a blank name; the edit sheet validates first. */
   editItem(id: ItemId, edit: ItemEdit): Promise<UndoHandle | null>;
+  /** Adds to what is at home now, so quick repeated taps each count. */
+  addStock(id: ItemId, qty: number): Promise<UndoHandle | null>;
   /** Defaults to 1, or to what is left when that is less. A use within a sliver of what is left takes all of it. */
   useUp(id: ItemId, qty?: number): Promise<UndoHandle | null>;
   /** Uses several ingredients together, checking their combined quantities before queueing any change. */
@@ -330,6 +334,12 @@ export function createPantryOps({
       });
     },
 
+    addStock: (id, qty) =>
+      one((ctx) => {
+        const item = live(ctx, id);
+        return item ? { ...base(ctx, item.id), kind: 'set', amount: item.amount + qty } : null;
+      }),
+
     useUp: use(false),
 
     useItems: (lines) =>
@@ -376,16 +386,27 @@ export function createPantryOps({
       }),
 
     unpack: (lines) =>
-      run((ctx) => ({
-        commands: lines.flatMap((line): Command[] => {
+      run((ctx) => {
+        const stock = new Map<ItemId, Pick<Stock, 'amount' | 'best_before'>>();
+        const commands = lines.flatMap((line): Command[] => {
           const entry = ctx.state.bag.get(line.bag_id);
           if (!entry) return [];
           const command: Command = { ...base(ctx, entry.item_id), kind: 'unpack', bag_id: line.bag_id };
-          if (line.best_before !== undefined) command.best_before = line.best_before;
+          if (line.best_before) command.best_before = line.best_before;
           if (line.place !== undefined) command.place = line.place;
-          return [command];
-        })
-      })),
+          const item = live(ctx, entry.item_id);
+          if (!item) return [command];
+
+          // An unpack keeps the earlier of the old and new dates, so a later date needs a `set` of its own.
+          const before = stock.get(item.id) ?? item;
+          const kept = before.amount === 0 ? null : before.best_before;
+          const lands = line.best_before ? minDate(kept, line.best_before) : kept;
+          const wanted = line.best_before === undefined ? lands : line.best_before;
+          stock.set(item.id, { amount: before.amount + entry.qty, best_before: wanted });
+          return wanted === lands ? [command] : [command, { ...base(ctx, item.id), kind: 'set', best_before: wanted }];
+        });
+        return { commands };
+      }),
 
     dismiss: (id) => one((ctx) => ({ ...base(ctx, id), kind: 'dismiss' })),
 

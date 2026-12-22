@@ -43,6 +43,13 @@ export function daysBetween(from: LocalDate, to: LocalDate): number {
   return Math.round((utcMs(to) - utcMs(from)) / DAY_MS);
 }
 
+/** How long food has left: "1 day overdue", "Today", "Tomorrow", "In 3 days". */
+export function daysLeftText(days: number): string {
+  if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} overdue`;
+  if (days === 0) return 'Today';
+  return days === 1 ? 'Tomorrow' : `In ${days} days`;
+}
+
 export function minDate(a: LocalDate | null, b: LocalDate | null): LocalDate | null {
   if (a === null) return b;
   if (b === null) return a;

@@ -361,3 +361,59 @@ describe('fractional amounts', () => {
     expect(d.notices).toEqual([expect.objectContaining({ reason: 'insufficient_stock' })]);
   });
 });
+
+describe('adding stock', () => {
+  it('counts every one of several quick taps', async () => {
+    const d = await device();
+    const id = (await d.ops.createItem({ name: 'Eggs', amount: 5 }))!;
+    const [, last] = await Promise.all([d.ops.addStock(id, 1), d.ops.addStock(id, 1)]);
+    expect((await d.item(id))?.amount).toBe(7);
+    await d.ops.undo(last!);
+    expect((await d.item(id))?.amount).toBe(6);
+  });
+});
+
+describe('best-before of unpacked shopping', () => {
+  const OLD = '2026-12-20' as LocalDate;
+  const NEW = '2027-01-05' as LocalDate;
+
+  async function bought(best_before: LocalDate | null, amount = 1) {
+    const d = await device();
+    const id = (await d.ops.createItem({ name: 'Milk', amount, to_buy: 2, best_before }))!;
+    await d.ops.tick(id);
+    const bag_id = [...(await project(d.db)).snapshot.bag.values()][0]!.id;
+    return { d, id, bag_id };
+  }
+
+  it('replaces the date of older stock, here and on the server', async () => {
+    const { d, id, bag_id } = await bought(OLD);
+    await d.ops.unpack([{ bag_id, best_before: NEW }]);
+    expect(await stockOf(d, id)).toEqual({ amount: 3, to_buy: 0, best_before: NEW });
+    await d.engine.sync('full');
+    expect(d.server.items.get(id)).toMatchObject({ amount: 3, best_before: NEW });
+    expect(d.notices).toEqual([]);
+  });
+
+  it('undoes the date together with the unpacking', async () => {
+    const { d, id, bag_id } = await bought(OLD);
+    const handle = await d.ops.unpack([{ bag_id, best_before: NEW }]);
+    await d.ops.undo(handle!);
+    expect(await stockOf(d, id)).toEqual({ amount: 1, to_buy: 0, best_before: OLD });
+  });
+
+  it('clears the date with null and keeps it when none is given', async () => {
+    const cleared = await bought(OLD);
+    await cleared.d.ops.unpack([{ bag_id: cleared.bag_id, best_before: null }]);
+    expect((await cleared.d.item(cleared.id))?.best_before).toBeNull();
+    const kept = await bought(OLD);
+    await kept.d.ops.unpack([{ bag_id: kept.bag_id }]);
+    expect((await kept.d.item(kept.id))?.best_before).toBe(OLD);
+  });
+
+  it('needs no extra change when nothing was left at home', async () => {
+    const { d, id, bag_id } = await bought(OLD, 0);
+    const handle = await d.ops.unpack([{ bag_id, best_before: NEW }]);
+    expect(handle?.commands).toHaveLength(1);
+    expect((await d.item(id))?.best_before).toBe(NEW);
+  });
+});

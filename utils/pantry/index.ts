@@ -1,7 +1,7 @@
 export type * from '~~/types/pantry';
 export { SERVER_OWNED_ITEM_FIELDS } from '~~/types/pantry';
 export { newId, normName, normalizeTags, normalizeAliases, tidy } from './ids';
-export { isLocalDate, localDate, instant, localDateOf, addDays, daysBetween } from './dates';
+export { isLocalDate, localDate, instant, localDateOf, addDays, daysBetween, daysLeftText, minDate } from './dates';
 export { FRACTION_GLYPHS, amountField, formatAmount, oneUse, parseAmount, roundAmount, snapUse } from './amount';
 export { applyCommand, replayPending } from './reduce';
 export type { Applied, Replayed } from './reduce';
