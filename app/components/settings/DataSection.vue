@@ -156,10 +156,10 @@ async function confirmClear(): Promise<void> {
             </li>
           </ul>
           <div class="flex gap-3">
+            <Button variant="secondary" class="flex-1" @click="isImportOpen = false">Cancel</Button>
             <Button class="flex-1" :disabled="!plan?.summary.some((s) => s.newCount > 0)" @click="confirmImport">
               Import
             </Button>
-            <Button variant="outline" class="flex-1" @click="isImportOpen = false">Cancel</Button>
           </div>
         </div>
       </DrawerContent>
@@ -174,12 +174,12 @@ async function confirmClear(): Promise<void> {
           </DrawerDescription>
         </DrawerHeader>
         <div class="space-y-4 px-4 pb-6">
-          <p v-if="status !== 'idle' || unsynced > 0" class="text-sm text-red-500">
+          <p v-if="status !== 'idle' || unsynced > 0" class="text-sm text-destructive">
             Some changes have not synced yet and will be lost. Export first if you need them.
           </p>
           <div class="flex gap-3">
-            <Button class="flex-1 bg-red-600 text-white hover:bg-red-700" @click="confirmClear">Clear</Button>
-            <Button variant="outline" class="flex-1" @click="isClearOpen = false">Cancel</Button>
+            <Button variant="secondary" class="flex-1" @click="isClearOpen = false">Cancel</Button>
+            <Button variant="destructive" class="flex-1" @click="confirmClear">Clear</Button>
           </div>
         </div>
       </DrawerContent>
