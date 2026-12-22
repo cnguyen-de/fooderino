@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { computed, ref } from 'vue';
-import type { ItemId, PantryItem } from '~~/types/pantry';
+import type { ItemId, LocalDate, PantryItem } from '~~/types/pantry';
 import ItemSheet from '../../app/components/pantry/ItemSheet.vue';
 
 vi.mock('~~/utils/seasons/calendar', () => ({
@@ -26,13 +26,17 @@ const cream: PantryItem = { ...salt, id: 'cream' as ItemId, name: 'Cream', amoun
 function renderSheet(props: { id: ItemId | null; creating?: boolean; initialName?: string }) {
   const ops = {
     createItem: vi.fn(async () => 'new' as ItemId),
-    editItem: vi.fn(async () => ({ commands: [], sheet: null }))
+    editItem: vi.fn(async () => ({ commands: [], sheet: null })),
+    // A merge cannot be undone, so the real op resolves with no handle.
+    merge: vi.fn(async () => null)
   };
+  const items = ref<PantryItem[]>([salt, cream]);
   vi.stubGlobal('usePantry', () => ({
-    view: computed(() => ({ byId: (id: ItemId) => [salt, cream].find((i) => i.id === id) })),
-    search: () => [],
+    view: computed(() => ({ byId: (id: ItemId) => items.value.find((i) => i.id === id), history: () => [] })),
+    search: (query: string) => (query ? items.value.map((item) => ({ item })) : []),
     ops,
-    tagOptions: ref([])
+    tagOptions: ref([{ kind: 'place', name: 'Fridge' }]),
+    today: ref('2026-12-22' as LocalDate)
   }));
   vi.stubGlobal('usePantryAction', () => vi.fn());
   const passthrough = { template: '<div><slot /></div>' };
@@ -60,7 +64,7 @@ function renderSheet(props: { id: ItemId | null; creating?: boolean; initialName
       }
     }
   });
-  return { sheet, ops, open: () => sheet.setProps(props) };
+  return { sheet, ops, items, open: () => sheet.setProps(props) };
 }
 
 const begin = (sheet: ReturnType<typeof mount>) => sheet.get<HTMLSelectElement>('select[aria-label="Season begins"]');
@@ -135,15 +139,43 @@ describe('item editor amounts', () => {
     );
   });
 
-  it('saves the stored amount for a field left alone, not its rounded text', async () => {
+  it('leaves an amount alone when its field was, so its rounded text is never saved', async () => {
     const { sheet, ops, open } = renderSheet({ id: cream.id });
     await open();
     await sheet.get('form').trigger('submit');
     await flushPromises();
 
     const [, fields] = ops.editItem.mock.calls[0] as unknown as [ItemId, Record<string, unknown>];
-    expect(fields).toMatchObject({ amount: 0.333334, default_amount: 1 });
+    expect(fields).toMatchObject({ default_amount: 1 });
+    expect(fields).not.toHaveProperty('amount');
     expect(fields).not.toHaveProperty('to_buy');
+    expect(fields).not.toHaveProperty('best_before');
+  });
+
+  it('follows stock a member changes while the sheet is open, and does not save the old amount back', async () => {
+    const { sheet, ops, items, open } = renderSheet({ id: salt.id });
+    await open();
+    items.value = [{ ...salt, amount: 4, best_before: '2026-12-24' as LocalDate }, cream];
+    await flushPromises();
+    expect(field(sheet, 'Amount at home').element.value).toBe('4');
+
+    await sheet.get('input').setValue('Sea salt');
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    const [, fields] = ops.editItem.mock.calls[0] as unknown as [ItemId, Record<string, unknown>];
+    expect(fields).toMatchObject({ name: 'Sea salt' });
+    expect(fields).not.toHaveProperty('amount');
+    expect(fields).not.toHaveProperty('best_before');
+  });
+
+  it('steps an amount by one, and never below zero', async () => {
+    const { sheet, open } = renderSheet({ id: salt.id });
+    await open();
+    const tap = (label: string) => sheet.get(`button[aria-label="${label}"]`).trigger('click');
+    await tap('More: Amount at home');
+    expect(field(sheet, 'Amount at home').element.value).toBe('2');
+    for (let i = 0; i < 3; i++) await tap('Less: Amount at home');
+    expect(field(sheet, 'Amount at home').element.value).toBe('0');
   });
 
   it('saves zero at home and zero to buy', async () => {
@@ -168,5 +200,43 @@ describe('item editor amounts', () => {
     await sheet.get('form').trigger('submit');
     await flushPromises();
     expect(ops.editItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('item editor actions', () => {
+  it('offers to save only once something changed', async () => {
+    const { sheet, open } = renderSheet({ id: salt.id });
+    await open();
+    expect(saveButton(sheet)).toBeUndefined();
+    await sheet.get('input').setValue('Sea salt');
+    expect(saveButton(sheet).attributes('disabled')).toBeUndefined();
+    await sheet.get('input').setValue('   ');
+    expect(saveButton(sheet).attributes('disabled')).toBeDefined();
+  });
+
+  it('closes after a merge, so the merged item cannot be saved over the one it joined', async () => {
+    const { sheet, ops, open } = renderSheet({ id: salt.id });
+    await open();
+    const button = (text: string) => sheet.findAll('button').find((b) => b.text().startsWith(text))!;
+    await button('Merge into').trigger('click');
+    await sheet.get('input[aria-label="Find merge target"]').setValue('cream');
+    await button('Merge into Cream').trigger('click');
+    await flushPromises();
+    expect(ops.merge).toHaveBeenCalledWith(salt.id, cream.id);
+    expect(sheet.emitted('close')).toHaveLength(1);
+  });
+
+  it('puts a new item away with one tap on a place', async () => {
+    const { sheet, ops, open } = renderSheet({ id: null, creating: true, initialName: 'Milk' });
+    await open();
+    await sheet
+      .findAll('button[aria-pressed]')
+      .find((b) => b.text() === 'Fridge')!
+      .trigger('click');
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    expect(ops.createItem).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Milk', amount: 1, tags: [{ kind: 'place', name: 'Fridge' }] })
+    );
   });
 });

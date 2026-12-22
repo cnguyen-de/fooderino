@@ -90,15 +90,19 @@ const activity = computed(() =>
 );
 
 const tagOptions = computed<readonly Tag[]>(() => {
-  const unique = new Map<string, Tag>();
+  const used = new Map<string, { tag: Tag; count: number }>();
   for (const item of projection.value.snapshot.items.values()) {
     if (item.deleted_at || item.merged_into) continue;
-    for (const tag of item.tags) unique.set(`${tag.kind}:${normName(tag.name)}`, tag);
+    for (const tag of item.tags) {
+      const key = `${tag.kind}:${normName(tag.name)}`;
+      used.set(key, { tag, count: (used.get(key)?.count ?? 0) + 1 });
+    }
   }
-  return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...used.values()].sort((a, b) => b.count - a.count || a.tag.name.localeCompare(b.tag.name)).map((u) => u.tag);
 });
 
 export interface Pantry {
+  /** Every tag in use, the most used first. */
   tagOptions: ComputedRef<readonly Tag[]>;
   activity: ComputedRef<readonly ActivityEntry[]>;
   view: ComputedRef<PantryView>;
