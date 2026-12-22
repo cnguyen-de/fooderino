@@ -25,7 +25,7 @@ input[type='search']::-webkit-search-cancel-button {
   padding: 0 0.875rem;
   border-radius: 0.5rem;
   background: hsl(var(--primary) / 0.1);
-  color: hsl(var(--primary));
+  color: hsl(var(--primary-text));
   font-size: 0.875rem;
 }
 
@@ -110,8 +110,8 @@ input[type='search']::-webkit-search-cancel-button {
     --popover: 0 0% 100%;
     --popover-foreground: 20 14.3% 4.1%;
 
-    --primary: 24.6 95% 53.1%;
-    /* Orange as text on a light page: the button orange is too pale to read there. */
+    /* The lightest orange that white button text stays readable on (4.5:1). */
+    --primary: 20 92% 40%;
     --primary-text: 20 92% 40%;
     --primary-foreground: 60 9.1% 97.8%;
 
@@ -124,7 +124,7 @@ input[type='search']::-webkit-search-cancel-button {
     --accent: 60 4.8% 95.9%;
     --accent-foreground: 24 9.8% 10%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 60 9.1% 97.8%;
 
     --border: 20 5.9% 90%;
@@ -143,7 +143,8 @@ input[type='search']::-webkit-search-cancel-button {
     --popover: 20 14.3% 4.1%;
     --popover-foreground: 60 9.1% 97.8%;
 
-    --primary: 20.5 90.2% 48.2%;
+    --primary: 20 92% 40%;
+    /* As text on a dark page, orange has to be brighter than the buttons. */
     --primary-text: 22 93% 55%;
     --primary-foreground: 60 9.1% 97.8%;
 
