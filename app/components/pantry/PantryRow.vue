@@ -4,7 +4,10 @@ import type { PantryItem } from '~~/types/pantry';
 import { formatAmount, oneUse } from '~~/utils/pantry';
 const props = defineProps<{
   item: PantryItem;
+  /** The alias or tag a search found it by, when that is not its name. */
   matched?: string;
+  /** Why the item needs attention, such as its best-before; tints the row. */
+  note?: string;
   shop?: boolean;
   adding?: boolean;
   qty?: number;
@@ -16,13 +19,23 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
 </script>
 <template>
   <div
-    class="group flex h-9 items-center gap-2 rounded-lg bg-muted/40 pr-0.5 text-sm transition-colors focus-within:bg-muted/80 hover:bg-muted/80"
-    :class="$slots.leading ? 'pl-0.5' : 'pl-2.5'">
+    class="group flex h-9 items-center gap-2 rounded-lg text-sm transition-colors"
+    :class="[
+      $slots.leading ? 'pl-0' : 'pl-2.5',
+      note ? 'bg-orange-500/10' : 'bg-muted/40 focus-within:bg-muted/80 hover:bg-muted/80'
+    ]">
     <slot name="leading" />
-    <button type="button" class="flex h-8 min-w-0 flex-1 items-center gap-2 text-left" @click="$emit('edit')">
+    <button type="button" class="flex h-9 min-w-0 flex-1 items-center gap-2 text-left" @click="$emit('edit')">
       <span class="min-w-0 flex-1 truncate font-medium" :title="item.name">
-        {{ item.name }}<span v-if="matched" class="font-normal text-muted-foreground"> · matched {{ matched }}</span>
+        {{ item.name }}<span v-if="matched" class="font-normal text-muted-foreground"> · {{ matched }}</span>
       </span>
+      <span v-if="note" class="shrink-0 text-[11px] font-medium text-orange-700 dark:text-orange-300">{{ note }}</span>
+      <span
+        v-if="adding && item.to_buy > 0"
+        class="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-primary"
+        :title="`${listed} on the list`"
+        ><ShoppingCart class="size-3" aria-hidden="true" /><span class="sr-only">On the list: </span>{{ listed }}</span
+      >
       <span
         v-if="shop || adding"
         class="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground"
@@ -36,7 +49,7 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
       }}</span>
       <button
         type="button"
-        class="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
+        class="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
         :aria-label="`Buy ${item.name}`"
         @click="$emit('action')">
         <Square class="size-4" :stroke-width="1.5" aria-hidden="true" />
@@ -46,7 +59,7 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
       v-else-if="adding"
       variant="ghost"
       size="icon"
-      class="size-8 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
+      class="size-9 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
       :aria-label="`List ${item.name}`"
       @click="$emit('action')"
       ><Plus class="size-4" aria-hidden="true"
@@ -56,7 +69,7 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
         <Button
           variant="ghost"
           size="icon"
-          class="size-8 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+          class="size-9 text-muted-foreground hover:bg-primary/10 hover:text-primary"
           :disabled="item.amount <= 0"
           :aria-label="`Use ${oneTap} ${item.name}`"
           @click="$emit('action')"
@@ -70,7 +83,7 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
         <Button
           variant="ghost"
           size="icon"
-          class="size-8 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+          class="size-9 text-muted-foreground hover:bg-primary/10 hover:text-primary"
           :aria-label="`Add one ${item.name}`"
           @click="$emit('add')"
           ><Plus class="size-4" aria-hidden="true"
@@ -79,7 +92,7 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
       <Button
         variant="ghost"
         size="icon"
-        class="relative size-8 shrink-0 hover:bg-primary/10 hover:text-primary"
+        class="relative size-9 shrink-0 hover:bg-primary/10 hover:text-primary"
         :class="item.amount <= 0 || item.to_buy > 0 ? 'text-primary' : 'text-muted-foreground'"
         :aria-label="`Add ${item.name} to the shopping list${item.to_buy > 0 ? `, ${listed} listed` : ''}`"
         @click="$emit('list')"

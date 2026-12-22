@@ -6,7 +6,6 @@ import {
   Archive,
   Bath,
   Box,
-  Check,
   ChevronDown,
   DoorOpen,
   Plus,
@@ -14,9 +13,9 @@ import {
   Snowflake,
   WashingMachine
 } from 'lucide-vue-next';
-import { formatAmount, normName, oneUse } from '~~/utils/pantry';
+import { daysLeftText, normName } from '~~/utils/pantry';
 import type { ItemId, PantryItem } from '~~/types/pantry';
-const { view, search, ops, ready } = usePantry();
+const { view, search, ops, ready, historyComplete } = usePantry();
 const act = usePantryAction();
 const query = ref('');
 const listPane = ref<HTMLElement | null>(null);
@@ -34,10 +33,11 @@ function storageIcon(name: string | null) {
   if (/room|zimmer|phong/.test(value)) return DoorOpen;
   return Box;
 }
-const quickPicks = computed(() => {
+const PICK_LIMIT = 10;
+const topPicks = computed(() => {
   const home = view.value.home;
   const excluded = new Set(home.useSoon.map(({ item }) => item.id));
-  const picks = home.mostUsed.filter((item) => item.amount > 0 && !excluded.has(item.id)).slice(0, 10);
+  const picks = home.mostUsed.filter((item) => item.amount > 0 && !excluded.has(item.id)).slice(0, PICK_LIMIT);
   for (const item of picks) excluded.add(item.id);
   const candidates = home.byPlace
     .flatMap((group) => group.items)
@@ -51,23 +51,45 @@ const quickPicks = computed(() => {
         (b.purchasedAt ? Date.parse(b.purchasedAt) : 0) - (a.purchasedAt ? Date.parse(a.purchasedAt) : 0) ||
         a.item.name.localeCompare(b.item.name)
     );
-  return [...picks, ...candidates.slice(0, 10 - picks.length).map(({ item }) => item)];
+  return [...picks, ...candidates.slice(0, PICK_LIMIT - picks.length).map(({ item }) => item)];
 });
-const oneTap = (item: PantryItem) => formatAmount(oneUse(item.amount, item.unit), item.unit);
+/**
+ * Quick picks keep their rows while the page is open. Using the last of an item leaves its row, ready to be
+ * listed, instead of sliding another item under the next tap.
+ */
+const pinned = shallowRef<ItemId[]>([]);
+watch(
+  topPicks,
+  (picks) => {
+    const soon = new Set(view.value.home.useSoon.map(({ item }) => item.id));
+    const kept = historyComplete.value
+      ? pinned.value.filter((id) => view.value.byId(id)?.id === id && !soon.has(id))
+      : [];
+    const added = picks.map((item) => item.id).filter((id) => !kept.includes(id));
+    pinned.value = [...kept, ...added].slice(0, PICK_LIMIT);
+  },
+  { immediate: true }
+);
+const quickPicks = computed(() => pinned.value.flatMap((id) => view.value.byId(id) ?? []));
 function use(item: PantryItem) {
   return act(() => ops.useUp(item.id), `Used ${item.name}`);
 }
 function restock(item: PantryItem) {
-  return act(() => ops.editItem(item.id, { amount: item.amount + 1 }), `Added one ${item.name}`);
+  return act(() => ops.addStock(item.id, 1), `Added one ${item.name}`);
 }
 function list(item: PantryItem) {
   return act(() => ops.addToShopping(item.id), `Listed ${item.name}`);
+}
+/** Enter starts adding what was typed when nothing at home goes by that name. */
+function submit() {
+  if (query.value.trim() && !results.value.length) creating.value = true;
 }
 /** A search ends once its result is used or listed. */
 async function clearing(done: Promise<unknown>) {
   if (await done) query.value = '';
 }
 function matchText(hit: ReturnType<typeof search>[number]) {
+  if (hit.via === 'name') return undefined;
   return hit.via === 'tag' && hit.item.tags.some((t) => t.kind === 'store' && t.name === hit.text)
     ? undefined
     : hit.text;
@@ -85,9 +107,9 @@ function matchText(hit: ReturnType<typeof search>[number]) {
           <Button size="sm" class="h-8 gap-1" @click="creating = true"><Plus class="size-4" />Add item</Button>
         </div>
       </div>
-      <p v-if="!ready" role="status">Loading your items…</p>
+      <p v-if="!ready" role="status" class="text-sm text-muted-foreground">Loading your items…</p>
       <section v-else-if="query.trim()" class="space-y-1">
-        <h2 class="text-sm text-muted-foreground">Search results</h2>
+        <h2 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Search results</h2>
         <PantryRow
           v-for="hit in results"
           :key="hit.item.id"
@@ -97,36 +119,27 @@ function matchText(hit: ReturnType<typeof search>[number]) {
           @action="clearing(use(hit.item))"
           @add="restock(hit.item)"
           @list="clearing(list(hit.item))" />
-        <p v-if="!results.length">No matching items.</p>
+        <template v-if="!results.length">
+          <p class="py-2 text-sm text-muted-foreground">Nothing by that name yet.</p>
+          <Button class="h-10 w-full gap-1.5" @click="creating = true"
+            ><Plus class="size-4 shrink-0" aria-hidden="true" /><span class="truncate"
+              >Add ‘{{ query.trim() }}’</span
+            ></Button
+          >
+        </template>
       </section>
       <template v-else>
         <section v-if="view.home.useSoon.length" class="space-y-1">
           <h2 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Use soon</h2>
-          <div
+          <PantryRow
             v-for="entry in view.home.useSoon"
             :key="entry.item.id"
-            class="flex h-9 items-center gap-1 rounded-lg bg-orange-500/10 pl-2.5 pr-0.5">
-            <button class="flex h-8 min-w-0 flex-1 items-center gap-2 text-left" @click="selected = entry.item.id">
-              <span class="font-semibold">{{ entry.item.name }}</span
-              ><span class="shrink-0 text-[10px] font-medium text-orange-700 dark:text-orange-300">{{
-                entry.days_left < 0
-                  ? `${-entry.days_left} days overdue`
-                  : entry.days_left === 0
-                    ? 'Today'
-                    : `In ${entry.days_left} days`
-              }}</span>
-            </button>
-            <div class="flex shrink-0">
-              <Button
-                variant="ghost"
-                size="icon"
-                class="size-8 text-primary hover:bg-primary/10 hover:text-primary"
-                :aria-label="`Use ${oneTap(entry.item)} ${entry.item.name}`"
-                @click="use(entry.item)"
-                ><Check class="size-4" aria-hidden="true"
-              /></Button>
-            </div>
-          </div>
+            :item="entry.item"
+            :note="daysLeftText(entry.days_left)"
+            @edit="selected = entry.item.id"
+            @action="use(entry.item)"
+            @add="restock(entry.item)"
+            @list="list(entry.item)" />
         </section>
         <section v-if="quickPicks.length" class="space-y-1">
           <h2 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Quick picks</h2>
@@ -139,16 +152,16 @@ function matchText(hit: ReturnType<typeof search>[number]) {
             @add="restock(item)"
             @list="list(item)" />
         </section>
-        <section class="space-y-1">
+        <section v-if="view.home.byPlace.length" class="space-y-1">
           <h2 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Storage</h2>
-          <div v-if="view.home.byPlace.length" class="rounded-xl border bg-card px-2">
+          <div class="rounded-xl border bg-card px-2">
             <Collapsible
               v-for="group in view.home.byPlace"
               :key="group.name ?? 'unsorted'"
               :default-open="view.home.byPlace.length === 1"
               class="group/place border-b last:border-b-0"
               ><CollapsibleTrigger
-                class="flex h-9 w-full items-center justify-between gap-2 rounded-md px-1 text-left text-sm font-semibold transition-colors hover:text-primary"
+                class="flex h-10 w-full items-center justify-between gap-2 rounded-md px-1 text-left text-sm font-semibold transition-colors hover:text-primary"
                 ><span class="flex min-w-0 items-center gap-2"
                   ><component
                     :is="storageIcon(group.name)"
@@ -173,13 +186,14 @@ function matchText(hit: ReturnType<typeof search>[number]) {
                   @list="list(item)" /></CollapsibleContent
             ></Collapsible>
           </div>
-          <p v-if="!view.home.byPlace.length" class="py-4 text-muted-foreground">
-            Your home is empty. Add your first item to track it here.
-          </p>
         </section>
+        <div v-else class="space-y-3 rounded-xl border border-dashed p-5 text-center">
+          <p class="text-sm text-muted-foreground">Your home is empty. Add your first item to track it here.</p>
+          <Button class="gap-1" @click="creating = true"><Plus class="size-4" aria-hidden="true" />Add your first item</Button>
+        </div>
       </template>
     </div>
-    <SearchDock v-model="query" label="Find something at home" placeholder="Find by name or tag…" />
+    <SearchDock v-model="query" label="Find something at home" placeholder="Find by name or tag…" @submit="submit" />
     <ItemSheet
       :id="selected"
       :creating="creating"
