@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LogOut } from 'lucide-vue-next';
 import ToggleTheme from '../components/landing-page/ToggleTheme.vue';
 
 const supabase = useSupabaseClient();
@@ -7,22 +8,20 @@ const logout = async () => {
   await supabase.auth.signOut();
   window.location.reload();
 };
+const HEADING = 'text-[11px] font-semibold uppercase tracking-widest text-muted-foreground';
 </script>
 <template>
   <NuxtLayout name="app">
-    <div class="relative w-full">
-      <div class="w-full p-4">
-        <div class="flex flex-row items-center justify-between">
-          <h1 class="mt-2 text-2xl font-bold">Account</h1>
-          <SyncStatus />
-        </div>
-        <section class="flex flex-row justify-between gap-2 pt-4">
-          <div class="">
-            <h3 class="text-lg">{{ user?.user_metadata?.name }}</h3>
-            <p class="text-gray-500">{{ user?.email }}</p>
-          </div>
-          <Avatar class="size-12">
-            <AvatarImage :src="user?.user_metadata.picture" alt="@radix-vue" />
+    <div class="space-y-5 p-3">
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-xl font-semibold tracking-tight">Settings<span class="text-primary">.</span></h1>
+        <SyncStatus />
+      </div>
+      <section class="space-y-1">
+        <h2 :class="HEADING">Account</h2>
+        <div class="flex items-center gap-3 rounded-xl border bg-card p-3">
+          <Avatar class="size-10 shrink-0">
+            <AvatarImage :src="user?.user_metadata.picture" alt="" />
             <AvatarFallback>{{
               user?.user_metadata.name
                 ?.split(' ')
@@ -30,28 +29,33 @@ const logout = async () => {
                 .join('')
             }}</AvatarFallback>
           </Avatar>
-        </section>
-        <div class="mt-4 flex flex-row justify-end">
-          <Button variant="outline" class="text-red-500" @click="logout()">Log out</Button>
-        </div>
-
-        <Separator class="my-8" />
-
-        <h1 class="mt-3 text-2xl font-bold">Settings</h1>
-        <p class="text-gray-500">Manage your app settings</p>
-        <section class="flex flex-row items-center justify-between gap-2 pt-4">
-          <h3 class="text-lg">Theme</h3>
-          <div class="size-11">
-            <ToggleTheme />
+          <div class="min-w-0 flex-1 text-sm">
+            <p class="truncate font-medium">{{ user?.user_metadata?.name }}</p>
+            <p class="truncate text-xs text-muted-foreground">{{ user?.email }}</p>
           </div>
-        </section>
-
-        <Separator class="my-8" />
-
-        <h2 class="mt-3 text-2xl font-bold">Data</h2>
-        <p class="text-gray-500">Everything is stored on this device and synced to your account</p>
-        <DataSection class="pt-4" />
-      </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            class="shrink-0 gap-1.5 text-destructive hover:text-destructive"
+            @click="logout()"
+            ><LogOut class="size-4" aria-hidden="true" />Log out</Button
+          >
+        </div>
+      </section>
+      <section class="space-y-1">
+        <h2 :class="HEADING">Appearance</h2>
+        <div class="flex h-12 items-center justify-between gap-2 rounded-xl border bg-card pl-3 pr-1.5 text-sm">
+          <h3 class="font-medium">Theme</h3>
+          <div><ToggleTheme /></div>
+        </div>
+      </section>
+      <section class="space-y-1">
+        <h2 :class="HEADING">Data</h2>
+        <p class="pb-1 text-xs text-muted-foreground">
+          Everything is stored on this device and synced to your account.
+        </p>
+        <DataSection />
+      </section>
     </div>
   </NuxtLayout>
 </template>

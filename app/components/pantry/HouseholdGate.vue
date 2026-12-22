@@ -42,12 +42,14 @@ function join() {
       <Button v-if="error" @click="household.refresh">Try again</Button>
     </template>
     <template v-else-if="state.kind === 'none'">
-      <h1 class="text-2xl font-semibold">One home. One shared list.</h1>
+      <h1 class="text-xl font-semibold tracking-tight">One home. One shared list.</h1>
       <p class="text-muted-foreground">Create your household or join the people you shop with.</p>
       <form class="space-y-3" @submit.prevent="run(() => household.create(name.trim()))">
         <label for="household-name">Household name</label
         ><Input id="household-name" v-model="name" required class="text-base" />
-        <Button :disabled="busy || !name.trim()" type="submit">Create household</Button>
+        <Button :disabled="busy || !name.trim()" type="submit" class="h-11 w-full rounded-xl text-base"
+          >Create household</Button
+        >
       </form>
       <hr />
       <form class="space-y-3" @submit.prevent="join">
@@ -58,7 +60,7 @@ function join() {
       <ScanJoinModal v-model:open="scan" />
     </template>
     <template v-else>
-      <h1 class="text-2xl font-semibold">Pick your household</h1>
+      <h1 class="text-xl font-semibold tracking-tight">Pick your household</h1>
       <p>You will leave the other households. Their items stay there.</p>
       <label class="flex gap-3"><input v-model="importing" type="checkbox" /> Also import items from the others</label>
       <Button

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, History, Search, SlidersHorizontal, Trash2 } from 'lucide-vue-next';
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Search, SlidersHorizontal, Trash2 } from 'lucide-vue-next';
 import ItemSheet from '~/components/pantry/ItemSheet.vue';
 import type { ItemId } from '~~/types/pantry';
 const { activity, view, ready, historyComplete } = usePantry();
@@ -64,7 +64,6 @@ const icon = (kind: string) =>
     <div class="space-y-4 p-3">
       <div class="flex items-center justify-between gap-2">
         <h1 class="text-xl font-semibold tracking-tight">Activity<span class="text-primary">.</span></h1>
-        <History class="size-4 text-primary" aria-hidden="true" />
       </div>
       <div v-if="itemFilter" class="flex items-center justify-between gap-2 rounded-lg bg-primary/5 px-3 py-2 text-xs">
         <span class="truncate font-medium">{{ view.byId(itemFilter)?.name ?? 'Item history' }}</span
@@ -104,15 +103,19 @@ const icon = (kind: string) =>
             </div>
             <p class="text-xs">
               {{ entry.description
-              }}<span class="text-muted-foreground"> · {{ actorName(entry.actor, entry.pending) }}</span>
+              }}<span class="text-muted-foreground"
+                ><template v-if="entry.detail">
+                  · <span class="tabular-nums">{{ entry.detail }}</span></template
+                >
+                · {{ actorName(entry.actor, entry.pending) }}</span
+              >
             </p>
-            <p v-if="entry.detail" class="text-[11px] tabular-nums text-muted-foreground">{{ entry.detail }}</p>
             <span v-if="entry.pending" class="text-[10px] text-primary">Waiting to sync</span>
           </div>
         </div>
       </section>
       <p v-if="ready && historyComplete && !filtered.length" class="py-8 text-center text-sm text-muted-foreground">
-        {{ query ? 'No matching changes.' : 'No changes recorded yet.' }}
+        {{ query.trim() ? 'No matching changes.' : 'No changes recorded yet.' }}
       </p>
       <Button v-if="filtered.length > limit" variant="ghost" class="h-9 w-full gap-1 text-xs" @click="limit += 100"
         >Show more<ChevronRight class="size-3"

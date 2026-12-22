@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Download, Trash2, Upload } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { downloadFile } from '~~/utils/download';
 import {
@@ -26,6 +27,7 @@ const pendingImport = ref<ImportPayload | null>(null);
 const plan = ref<ImportPlan | null>(null);
 const unsynced = ref(0);
 
+const ROW = 'flex h-12 w-full items-center gap-3 px-3 text-left text-sm font-medium disabled:opacity-50';
 const LABELS: Record<string, string> = {
   items: 'Items',
   recipes: 'Recipes'
@@ -124,13 +126,17 @@ async function confirmClear(): Promise<void> {
 
 <template>
   <div class="space-y-2">
-    <Button variant="outline" class="w-full justify-start" :disabled="busy" @click="exportJSON">Export JSON</Button>
-    <Button variant="outline" class="w-full justify-start" :disabled="busy" @click="fileInputRef?.click()">
-      Import JSON
-    </Button>
-    <Button variant="outline" class="w-full justify-start text-red-500" :disabled="busy" @click="openClear">
-      Clear local data
-    </Button>
+    <div class="divide-y rounded-xl border bg-card">
+      <button type="button" :class="ROW" :disabled="busy" @click="exportJSON">
+        <Download class="size-4 text-muted-foreground" aria-hidden="true" />Export JSON
+      </button>
+      <button type="button" :class="ROW" :disabled="busy" @click="fileInputRef?.click()">
+        <Upload class="size-4 text-muted-foreground" aria-hidden="true" />Import JSON
+      </button>
+      <button type="button" :class="[ROW, 'text-destructive']" :disabled="busy" @click="openClear">
+        <Trash2 class="size-4" aria-hidden="true" />Clear local data
+      </button>
+    </div>
     <input ref="fileInputRef" type="file" accept=".json,application/json" class="hidden" @change="onFileSelected" />
 
     <Drawer v-model:open="isImportOpen">
