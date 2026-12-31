@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight, Plus, Search } from 'lucide-vue-next';
 import { RECIPE_KINDS, type RecipeKind } from '~~/types/cook';
-import { normName } from '~~/utils/pantry';
+import { containsText } from '~~/utils/pantry';
 import { eatenText, KIND_TEXT } from '~/utils/cook-format';
 const { recipes, today, ready } = useCook();
 const query = ref('');
@@ -10,14 +10,13 @@ const filters = [
   { value: 'all', label: 'All' },
   ...RECIPE_KINDS.map((k) => ({ value: k, label: KIND_TEXT[k].one }))
 ] as const;
-const shown = computed(() => {
-  const q = normName(query.value);
-  return recipes.value.filter(
+const shown = computed(() =>
+  recipes.value.filter(
     (r) =>
       (filter.value === 'all' || r.kind === filter.value) &&
-      (!q || normName(r.name).includes(q) || r.ingredients.some((i) => normName(i.name).includes(q)))
-  );
-});
+      [r.name, ...r.ingredients.map((i) => i.name)].some((name) => containsText(name, query.value))
+  )
+);
 </script>
 <template>
   <div class="space-y-3 p-3">

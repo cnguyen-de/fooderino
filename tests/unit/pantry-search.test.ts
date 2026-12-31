@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearchIndex } from '~~/utils/pantry';
+import { buildSearchIndex, containsText } from '~~/utils/pantry';
 import type { HouseholdId, Instant, Item, ItemId, Tag } from '~~/utils/pantry';
 
 function item(id: string, name: string, over: { aliases?: string[]; tags?: Tag[] } & Partial<Item> = {}): Item {
@@ -54,10 +54,10 @@ describe('buildSearchIndex', () => {
     expect(ids('lidl')).toEqual(['soap']);
   });
 
-  it('ranks exact, then prefix, then word prefix, then substring', () => {
+  it('ranks exact, then whole word, then prefix, then word prefix, then substring', () => {
     expect(search('milk').map((h) => [h.item_id, h.match])).toEqual([
       ['milk', 'exact'],
-      ['oat', 'word_prefix']
+      ['oat', 'word']
     ]);
     expect(search('ilk').map((h) => [h.item_id, h.match])).toEqual([
       ['milk', 'substring'],
@@ -78,7 +78,7 @@ describe('buildSearchIndex', () => {
 
   it('folds case and diacritics both ways', () => {
     expect(search('creme fraiche')).toMatchObject([{ item_id: 'creme', match: 'exact' }]);
-    expect(search('CRÈME')).toMatchObject([{ item_id: 'creme', match: 'prefix' }]);
+    expect(search('CRÈME')).toMatchObject([{ item_id: 'creme', match: 'word' }]);
   });
 
   it('ranks a name or alias above a tag at the same match quality, but an exact tag above a typo', () => {
@@ -116,6 +116,57 @@ describe('buildSearchIndex', () => {
     expect(ids('oat')).toEqual(['oat']);
     expect(ids('powder')).toEqual([]);
     expect(ids('skimmed')).toEqual([]);
+  });
+
+  describe('with accents', () => {
+    const find = (names: string[], q: string) => buildSearchIndex(names.map((n) => item(n, n)))(q);
+    const names = (all: string[], q: string) => find(all, q).map((h) => h.item_id);
+
+    it('drops names whose accents differ from the ones typed', () => {
+      const all = ['Bò', 'Bột', 'Bơ', 'Thịt bò', 'Bohnen'];
+      expect(names(all, 'bò')).toEqual(['Bò', 'Thịt bò']);
+      expect(names(all, 'bơ')).toEqual(['Bơ']);
+      expect(names(all, 'bột')).toEqual(['Bột']);
+      expect(names(['Bò'], 'bot')).toEqual([]);
+    });
+
+    it('finds every reading of a query without accents, whole words first', () => {
+      expect(names(['Bột', 'Thịt bò', 'Bò'], 'bo')).toEqual(['Bò', 'Thịt bò', 'Bột']);
+    });
+
+    it('keeps finding a name while its accents are being typed', () => {
+      for (const q of ['b', 'bo', 'bô', 'bôt', 'bột']) expect(names(['Bột'], q)).toEqual(['Bột']);
+    });
+
+    it('takes only the same accents, or none on either side, as the exact name', () => {
+      const exact = (all: string[], q: string) =>
+        find(all, q).filter((h) => h.match === 'exact').map((h) => h.item_id);
+      expect(exact(['Dưa', 'Dứa', 'Dừa'], 'dưa')).toEqual(['Dưa']);
+      expect(exact(['Dưa', 'Dứa', 'Dừa'], 'dua')).toHaveLength(3);
+      expect(exact(['Sua'], 'sữa')).toEqual(['Sua']);
+    });
+
+    it('treats đ as d with an accent', () => {
+      expect(names(['Đậu hũ', 'Dầu ăn'], 'dau')).toEqual(['Dầu ăn', 'Đậu hũ']);
+      expect(names(['Đậu hũ', 'Dầu ăn'], 'đậu')).toEqual(['Đậu hũ']);
+    });
+
+    it('still forgives a wrong accent in a longer word', () => {
+      expect(find(['Bánh'], 'bành')).toMatchObject([{ match: 'fuzzy' }]);
+    });
+  });
+
+  it('matches short queries inside a word only at its end', () => {
+    const index = buildSearchIndex([item('rice', 'Reis'), item('egg', 'Ei'), item('oil', 'Olivenöl')]);
+    expect(index('ei').map((h) => h.item_id)).toEqual(['egg']);
+    expect(index('öl').map((h) => h.item_id)).toEqual(['oil']);
+  });
+
+  it('checks a single text the same way', () => {
+    expect(containsText('Bánh bột lọc', 'bò')).toBe(false);
+    expect(containsText('Phở bò', 'bò')).toBe(true);
+    expect(containsText('Phở bò', 'pho')).toBe(true);
+    expect(containsText('Phở bò', ' ')).toBe(true);
   });
 
   it('returns nothing for a blank query', () => {

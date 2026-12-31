@@ -19,7 +19,7 @@ export {
 } from './recurring';
 export { suggest, DEFAULT_RULES } from './suggest';
 export type { SuggestRules, SuggestInput, Suggestions } from './suggest';
-export { buildSearchIndex } from './search';
+export { buildSearchIndex, containsText } from './search';
 export type { Hit, MatchKind, MatchField, SearchFirst } from './search';
 export { buildPantryView } from './view';
 export type { PantryViewInput } from './view';

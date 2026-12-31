@@ -22,7 +22,7 @@ export const CHANGELOG: readonly Release[] = [
       },
       { title: 'Swipe between tabs', text: 'Swipe left or right to move between Home, Shopping and Cook.' }
     ],
-    improved: [{ title: 'Search', text: 'Items you have at home come first in the results. In Shopping, items that ran out come first.' }]
+    improved: [{ title: 'Search', text: 'Items you have at home come first in the results. In Shopping, items that ran out come first. Accents you type now count: “bò” no longer finds “bột”, while “bo” still finds both.' }]
   },
   {
     date: '2026-12-22',

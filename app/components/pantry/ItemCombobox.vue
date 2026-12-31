@@ -10,7 +10,7 @@ import {
 } from 'radix-vue';
 import { Link2, Plus } from 'lucide-vue-next';
 import type { PantryItem } from '~~/types/pantry';
-import { formatAmount, normName } from '~~/utils/pantry';
+import { formatAmount } from '~~/utils/pantry';
 const props = withDefaults(
   defineProps<{
     modelValue: string;
@@ -34,7 +34,7 @@ const options = computed(() =>
 );
 const typed = computed(() => {
   const name = props.modelValue.trim();
-  return name && !props.itemsOnly && !options.value.some((o) => normName(o.item.name) === normName(name)) ? name : '';
+  return name && !props.itemsOnly && !search(name).some((hit) => hit.match === 'exact' && hit.via === 'name') ? name : '';
 });
 // Radix shows only items its filter returns, and refreshes its own list only when the item count changes.
 const values = computed(() => [...options.value.map((o) => o.item.id), ...(typed.value ? [TYPED] : [])]);

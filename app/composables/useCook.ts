@@ -33,7 +33,7 @@ import {
   type RecipeView
 } from '~~/utils/cook';
 import { db, SYNC_STATE_KEY } from '~~/utils/db';
-import { normName } from '~~/utils/pantry';
+import { containsText } from '~~/utils/pantry';
 import { addedText, qtyText } from '~/utils/cook-format';
 import { overlaySheets, pendingSheets } from '~~/utils/sheets';
 import { notifyLocalChange } from '~~/utils/sync-hook';
@@ -204,8 +204,7 @@ export function useCook(): Cook {
     check: (lines) => checkCook(lines, lookup),
     checkIngredient: (draft, changing) => checkIngredient(draft, lookup, changing),
     findRecipes(query) {
-      const q = normName(query);
-      return q ? recipes.value.filter((r) => normName(r.name).includes(q)).slice(0, 6) : [];
+      return query.trim() ? recipes.value.filter((r) => containsText(r.name, query)).slice(0, 6) : [];
     },
 
     async saveRecipe(input) {
