@@ -1,6 +1,18 @@
 <script setup lang="ts">
 import PantryRow from '~/components/pantry/PantryRow.vue';
-import { ChefHat, History, House, Leaf, Search, Settings, ShoppingBasket, Users, X } from 'lucide-vue-next';
+import {
+  ChefHat,
+  History,
+  House,
+  Leaf,
+  Megaphone,
+  Plus,
+  Search,
+  Settings,
+  ShoppingBasket,
+  Users,
+  X
+} from 'lucide-vue-next';
 import { useElementVisibility } from '@vueuse/core';
 import { demoAt, demoSteps, initialDemo } from '~~/utils/landing-demo';
 
@@ -81,8 +93,10 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="root"
-    class="grid items-center gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,24rem)] lg:justify-center lg:gap-16">
-    <ol class="order-2 space-y-2 text-left lg:order-1">
+    class="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr]">
+    <div><slot /></div>
+    <!-- Pulled out by its padding, so its words line up with the ones above. -->
+    <ol class="order-1 -mx-4 space-y-1 lg:order-none lg:col-start-1">
       <li v-for="(entry, index) in demoSteps" :key="entry.title">
         <button
           type="button"
@@ -90,34 +104,25 @@ onBeforeUnmount(() => {
           :aria-current="step === index ? 'step' : undefined"
           @click="choose(index)">
           <span
-            class="relative flex items-baseline gap-3 rounded-xl px-5 py-3 transition-colors"
+            class="flex items-baseline gap-3 rounded-xl px-4 py-3 transition-colors"
             :class="
               step === index
-                ? 'bg-primary/5'
+                ? 'bg-muted'
                 : 'text-muted-foreground group-hover/step:bg-muted/50 group-hover/step:text-foreground'
             ">
-            <span
-              class="absolute inset-y-3 left-0 w-1 rounded-full transition-colors"
-              :class="step === index ? 'bg-primary' : 'bg-transparent'"
-              aria-hidden="true"></span>
-            <span class="text-sm font-semibold tabular-nums text-primary">{{ index + 1 }}</span>
+            <span class="text-sm font-semibold tabular-nums">{{ index + 1 }}</span>
             <span>
               <span class="block font-semibold" :class="step === index ? 'text-foreground' : ''">{{
                 entry.title
               }}</span>
-              <span class="mt-1 text-sm text-muted-foreground lg:block" :class="step === index ? 'block' : 'hidden'">{{
-                entry.text
-              }}</span>
+              <span class="mt-1 block text-sm text-muted-foreground">{{ entry.text }}</span>
             </span>
           </span>
         </button>
       </li>
     </ol>
 
-    <div class="relative order-1 mx-auto w-full max-w-sm lg:order-2">
-      <div
-        class="demo-glow absolute -inset-x-6 top-10 h-3/4 rounded-full bg-primary/40 blur-3xl"
-        aria-hidden="true"></div>
+    <div class="mx-auto w-full max-w-sm lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <p class="sr-only">
         A live demo of the Fooderino app: using items at home, listing what runs out, shopping by store and unpacking
         the bag.
@@ -125,17 +130,18 @@ onBeforeUnmount(() => {
       <div
         inert
         aria-hidden="true"
-        class="relative flex h-[36rem] select-none flex-col overflow-hidden rounded-[2rem] border-[6px] border-foreground/10 bg-background text-left text-foreground shadow-2xl">
+        class="relative flex h-[36rem] select-none flex-col overflow-hidden rounded-[2rem] border-[6px] border-foreground/10 bg-background text-foreground">
         <header class="shrink-0 space-y-1 border-b bg-background/90 px-3 pb-2 pt-3">
           <div class="flex items-center justify-between">
             <span
               class="bg-gradient-to-r from-red-600 to-amber-500 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-orange-400 dark:to-amber-300"
               >FOODERINO<span class="text-primary">.</span></span
             >
-            <span class="flex items-center text-muted-foreground">
+            <span class="flex min-w-0 items-center text-muted-foreground">
               <span class="flex size-8 items-center justify-center"><Users class="size-4" /></span>
               <span class="flex size-8 items-center justify-center"><Leaf class="size-4" /></span>
               <span class="flex size-8 items-center justify-center"><History class="size-4" /></span>
+              <span class="flex size-8 items-center justify-center"><Megaphone class="size-4" /></span>
               <span class="flex size-8 items-center justify-center"><Settings class="size-4" /></span>
             </span>
           </div>
@@ -179,8 +185,18 @@ onBeforeUnmount(() => {
             leave-to-class="-translate-x-4 opacity-0">
             <div v-if="state.tab === 'home'" key="home" class="space-y-3 p-3">
               <div class="flex items-baseline justify-between gap-2">
-                <span class="text-xl font-semibold tracking-tight">At home<span class="text-primary">.</span></span>
-                <span class="text-xs tabular-nums text-muted-foreground">{{ homeCount }} items</span>
+                <span class="whitespace-nowrap text-xl font-semibold tracking-tight"
+                  >At home<span class="text-primary">.</span></span
+                >
+                <span class="flex items-center gap-2">
+                  <span class="text-xs tabular-nums text-muted-foreground max-[359px]:hidden"
+                    >{{ homeCount }} items</span
+                  >
+                  <span
+                    class="flex h-8 items-center gap-1 whitespace-nowrap rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground"
+                    ><Plus class="size-4" />Add item</span
+                  >
+                </span>
               </div>
               <section v-if="state.useSoon.length" class="space-y-1">
                 <h3 class="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Use soon</h3>
@@ -274,27 +290,3 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.demo-glow {
-  animation: demo-glow 2s linear infinite alternate;
-}
-
-@keyframes demo-glow {
-  from {
-    opacity: 0.5;
-    transform: translateY(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .demo-glow {
-    animation: none;
-  }
-}
-</style>

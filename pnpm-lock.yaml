@@ -17,9 +17,6 @@ dependencies:
   '@radix-icons/vue':
     specifier: ^1.0.0
     version: 1.0.0(vue@3.5.13)
-  '@selemondev/vue3-marquee':
-    specifier: ^0.0.8
-    version: 0.0.8(tailwindcss@3.4.11)(typescript@5.6.2)
   '@supabase/supabase-js':
     specifier: ^2.45.4
     version: 2.45.4
@@ -3337,16 +3334,6 @@ packages:
     os: [win32]
     requiresBuild: true
     optional: true
-
-  /@selemondev/vue3-marquee@0.0.8(tailwindcss@3.4.11)(typescript@5.6.2):
-    resolution: {integrity: sha512-PoZd52L3OywhQzCmrEe+C990z4NBZukGS/jxGjt2Xjv8y/nmJu+3trHM9UP0/8XpYAmcGO2NHy2sVARznV1wBQ==}
-    dependencies:
-      tailwindcss-animate: 1.0.7(tailwindcss@3.4.11)
-      vue: 3.5.13(typescript@5.6.2)
-    transitivePeerDependencies:
-      - tailwindcss
-      - typescript
-    dev: false
 
   /@sindresorhus/merge-streams@2.3.0:
     resolution: {integrity: sha512-LtoMMhxAlorcGhmFYI+LhPgbPZCkgP6ra1YL604EeF6U98pLlQ3iWIGMdWSC+vWmPBWBNgmDBAhnAobLROJmwg==}

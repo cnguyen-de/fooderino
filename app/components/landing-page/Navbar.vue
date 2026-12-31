@@ -1,116 +1,54 @@
 <script lang="ts" setup>
-import { ref } from 'vue';
 import { Menu } from 'lucide-vue-next';
 import ToggleTheme from '~/components/landing-page/ToggleTheme.vue';
 
-interface RouteProps {
-  href: string;
-  label: string;
-}
-
-const routeList: RouteProps[] = [
-  {
-    href: '#features',
-    label: 'Features'
-  },
-  {
-    href: '#usage',
-    label: 'Everyday use'
-  },
-  {
-    href: '#contact',
-    label: 'Contact'
-  }
+const links = [
+  { href: '#features', label: 'Features' },
+  { href: '#usage', label: 'Everyday use' },
+  { href: '#contact', label: 'Contact' }
 ];
-
-const isOpen = ref<boolean>(false);
+const isOpen = ref(false);
 </script>
 
 <template>
-  <header
-    class="sticky top-5 z-40 mx-auto flex w-[90%] items-center justify-between rounded-xl border-none bg-white/10 p-2 px-4 shadow-md backdrop-blur-lg dark:border dark:border-solid dark:bg-black/10 md:w-[70%] lg:w-[75%] lg:max-w-screen-xl">
-    <a href="/" class="flex items-center">
-      <span
-        class="bg-gradient-to-r from-red-600 to-yellow-500 bg-clip-text text-lg font-bold tracking-wide text-transparent dark:to-yellow-300">
-        FOODERINO
-      </span>
-    </a>
-    <div class="block items-center lg:hidden">
-      <Sheet v-model:open="isOpen">
-        <SheetTrigger as-child>
-          <Menu @click="isOpen = true" class="cursor-pointer" />
-        </SheetTrigger>
-
-        <SheetContent side="left" class="flex flex-col justify-between rounded-br-2xl rounded-tr-2xl bg-card">
-          <div>
-            <SheetHeader class="mb-4 ml-4">
-              <SheetTitle class="flex items-center">
-                <a href="/" class="flex items-center">
-                  <span
-                    class="bg-gradient-to-r from-red-600 to-yellow-300 bg-clip-text text-lg font-bold tracking-wide text-transparent">
-                    FOODERINO
-                  </span>
-                </a>
-              </SheetTitle>
-            </SheetHeader>
-
-            <div class="flex flex-col gap-2">
+  <header class="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl">
+    <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+      <a
+        href="/"
+        class="bg-gradient-to-r from-red-600 to-amber-500 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-orange-400 dark:to-amber-300"
+        >FOODERINO<span class="text-primary">.</span></a
+      >
+      <div class="-mr-3 flex items-center">
+        <nav aria-label="On this page" class="hidden md:flex">
+          <Button v-for="{ href, label } in links" :key="href" as-child variant="ghost" size="sm">
+            <a :href="href">{{ label }}</a>
+          </Button>
+        </nav>
+        <div class="hidden md:block"><ToggleTheme /></div>
+        <Button as-child variant="ghost" size="sm"><NuxtLink to="/login">Log in</NuxtLink></Button>
+        <Sheet v-model:open="isOpen">
+          <SheetTrigger as-child>
+            <Button variant="ghost" size="icon" class="md:hidden" aria-label="Menu"><Menu class="size-5" /></Button>
+          </SheetTrigger>
+          <SheetContent side="right" class="flex flex-col gap-4" :aria-describedby="undefined">
+            <SheetHeader><SheetTitle class="text-left">Menu</SheetTitle></SheetHeader>
+            <nav aria-label="On this page" class="-mx-3 flex flex-col">
               <Button
-                v-for="{ href, label } in routeList"
-                :key="label"
+                v-for="{ href, label } in links"
+                :key="href"
                 as-child
                 variant="ghost"
-                class="justify-start text-base">
-                <a @click="isOpen = false" :href="href">
-                  {{ label }}
-                </a>
+                class="h-11 justify-start px-3 text-base">
+                <a :href="href" @click="isOpen = false">{{ label }}</a>
               </Button>
-            </div>
-          </div>
-
-          <SheetFooter class="flex-col items-start justify-start sm:flex-col">
-            <Separator class="mb-2" />
-
-            <ToggleTheme />
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-    </div>
-
-    <NavigationMenu class="hidden lg:block">
-      <NavigationMenuList>
-        <NavigationMenuItem>
-          <NavigationMenuLink asChild>
-            <Button
-              v-for="{ href, label } in routeList"
-              :key="label"
-              as-child
-              variant="ghost"
-              class="justify-start text-base hover:bg-gray-500/20">
-              <a :href="href">
-                {{ label }}
-              </a>
-            </Button>
-          </NavigationMenuLink>
-        </NavigationMenuItem>
-      </NavigationMenuList>
-    </NavigationMenu>
-
-    <div class="hidden gap-2 lg:flex">
-      <ToggleTheme />
-      <Button as-child variant="ghost" class="justify-start text-base hover:bg-gray-500/20">
-        <NuxtLink class="group/arrow font-bold" to="/login"> Log in </NuxtLink>
-      </Button>
+              <div class="flex h-11 items-center justify-between border-t pl-3 text-base font-medium">
+                Theme
+                <div><ToggleTheme /></div>
+              </div>
+            </nav>
+          </SheetContent>
+        </Sheet>
+      </div>
     </div>
   </header>
 </template>
-
-<style scoped>
-.shadow-light {
-  box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.085);
-}
-
-.shadow-dark {
-  box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.141);
-}
-</style>
