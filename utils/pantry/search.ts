@@ -48,12 +48,20 @@ function matchOf(entry: Entry, q: string): MatchKind | null {
   return [entry.norm, ...entry.words].some((w) => editDistance(q, w, limit) <= limit) ? 'fuzzy' : null;
 }
 
-/** Match quality ranks first; at equal quality a name or alias outranks a tag. */
+/** Match quality ranks first; at equal quality a name or alias outranks a tag. Picks an item's best entry. */
 function score(via: MatchField, match: MatchKind): number {
   return MATCHES.indexOf(match) * 2 + (via === 'tag' ? 1 : 0);
 }
 
-export function buildSearchIndex(items: readonly Item[]): (query: string) => Hit[] {
+/** Which items a search lists first: those at home, or those that ran out. */
+export type SearchFirst = 'home' | 'out';
+
+/** Stock ranks above match quality, but a typo guess never outranks an item that really contains the query. */
+function tier(item: Item, match: MatchKind, first: SearchFirst): number {
+  return (match === 'fuzzy' ? 2 : 0) + (item.amount > 0 === (first === 'home') ? 0 : 1);
+}
+
+export function buildSearchIndex(items: readonly Item[]): (query: string, first?: SearchFirst) => Hit[] {
   const indexed = items.filter(isLive).map((item) => {
     const entry = (via: MatchField, text: string): Entry => {
       const norm = normName(text);
@@ -70,10 +78,10 @@ export function buildSearchIndex(items: readonly Item[]): (query: string) => Hit
     };
   });
 
-  return (query) => {
+  return (query, first = 'home') => {
     const q = normName(query);
     if (!q) return [];
-    const hits: { hit: Hit; score: number; sortKey: string }[] = [];
+    const hits: { hit: Hit; tier: number; score: number; sortKey: string }[] = [];
     for (const { item, sortKey, entries } of indexed) {
       let best: { hit: Hit; score: number } | null = null;
       for (const e of entries) {
@@ -82,8 +90,10 @@ export function buildSearchIndex(items: readonly Item[]): (query: string) => Hit
         const s = score(e.via, match);
         if (!best || s < best.score) best = { hit: { item_id: item.id, via: e.via, match, text: e.text }, score: s };
       }
-      if (best) hits.push({ ...best, sortKey });
+      if (best) hits.push({ ...best, tier: tier(item, best.hit.match, first), sortKey });
     }
-    return hits.sort((a, b) => a.score - b.score || a.sortKey.localeCompare(b.sortKey)).map((h) => h.hit);
+    return hits
+      .sort((a, b) => a.tier - b.tier || a.score - b.score || a.sortKey.localeCompare(b.sortKey))
+      .map((h) => h.hit);
   };
 }

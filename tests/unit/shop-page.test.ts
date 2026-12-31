@@ -21,12 +21,13 @@ const item = (name: string, over: Partial<PantryItem> = {}): PantryItem => ({
 });
 
 async function renderPage(probablyNeed: PantryItem[], daysLeft?: number) {
+  const search = vi.fn(() => []);
   const ops = { addToShopping: vi.fn(async () => null), dismiss: vi.fn(async () => null) };
   vi.stubGlobal('usePantry', () => ({
     view: computed(() => ({
       shopping: { byStore: [], probablyNeed: probablyNeed.map((i) => ({ item: i, qty: 2, days_left: daysLeft })), ranOut: [], bag: [] }
     })),
-    search: () => [],
+    search,
     ops,
     historyComplete: ref(true),
     today: ref('2026-12-08' as LocalDate)
@@ -41,14 +42,14 @@ async function renderPage(probablyNeed: PantryItem[], daysLeft?: number) {
         NuxtLayout: { template: '<div><slot /></div>' },
         NuxtLink: { template: '<a><slot /></a>' },
         Button: { template: '<button type="button"><slot /></button>' },
-        SearchDock: true,
+        SearchDock: { template: '<input @input="$emit(\'update:modelValue\', $event.target.value)" />' },
         ItemSheet: true,
         UnpackSheet: true
       }
     }
   });
   await nextTick();
-  return { page, ops };
+  return { page, ops, search };
 }
 
 afterEach(() => {
@@ -82,6 +83,12 @@ describe('Shop page', () => {
     await trigger.trigger('click');
     expect(page.text()).toContain('Due soon');
     expect(page.text()).toContain('In 3 days');
+  });
+
+  it('searches with items that ran out first', async () => {
+    const { page, search } = await renderPage([]);
+    await page.get('input').setValue('milk');
+    expect(search).toHaveBeenLastCalledWith('milk', 'out');
   });
 
   it('hides the section when there are no suggestions', async () => {

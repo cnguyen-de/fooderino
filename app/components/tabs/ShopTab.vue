@@ -26,7 +26,7 @@ watch(
 const selected = ref<ItemId | null>(null);
 const unpack = ref(false);
 const creating = ref(false);
-const hits = computed(() => search(query.value));
+const hits = computed(() => search(query.value, 'out'));
 const exact = computed(() => hits.value.some((h) => h.match === 'exact' && h.via !== 'tag'));
 async function perform(work: () => Promise<UndoHandle | null>, message?: string) {
   const handle = await act(work, message);

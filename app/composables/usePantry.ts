@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie';
 import { buildActivity, type ActivityEntry } from '~~/utils/activity';
 import type { ComputedRef, Ref } from 'vue';
-import type { Hit, Instant, LocalDate, PantryItem, PantryView } from '~~/utils/pantry';
+import type { Hit, Instant, LocalDate, PantryItem, PantryView, SearchFirst } from '~~/utils/pantry';
 import { buildPantryView, buildSearchIndex, DEFAULT_RULES, localDateOf, normName } from '~~/utils/pantry';
 import { projectPantry, readDeviceRows, type DeviceRows } from '~~/utils/pantry-projection';
 import { createPantryOps, type PantryOps } from '~~/utils/pantry-ops';
@@ -65,8 +65,8 @@ const view = computed<PantryView>(() =>
 
 const index = computed(() => buildSearchIndex([...projection.value.snapshot.items.values()]));
 
-function search(query: string): SearchResult[] {
-  return index.value(query).flatMap((hit) => {
+function search(query: string, first?: SearchFirst): SearchResult[] {
+  return index.value(query, first).flatMap((hit) => {
     const item = view.value.byId(hit.item_id);
     return item ? [{ ...hit, item }] : [];
   });
@@ -106,8 +106,11 @@ export interface Pantry {
   tagOptions: ComputedRef<readonly Tag[]>;
   activity: ComputedRef<readonly ActivityEntry[]>;
   view: ComputedRef<PantryView>;
-  /** Reactive when called inside a computed or template: it reads the current snapshot's index. */
-  search: (query: string) => SearchResult[];
+  /**
+   * Reactive when called inside a computed or template: it reads the current snapshot's index.
+   * Items at home come first unless `first` is 'out'.
+   */
+  search: (query: string, first?: SearchFirst) => SearchResult[];
   ops: PantryOps;
   /** Recent refused commands, oldest first. */
   rejections: Readonly<Ref<readonly RejectionNotice[]>>;

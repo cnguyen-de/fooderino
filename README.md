@@ -33,7 +33,8 @@ A local-first grocery list and recipe app built on Nuxt (`ssr: false`), Dexie an
   ingredients. An ingredient can also join a meal without a recipe, such as half a pack of tofu, or
   salt with no amount, which deducts nothing. Changing household removes the old household's recipes and meals from the device.
 - **Items have alternate names.** Add them under **More → Other names** in the item sheet;
-  search matches every name, ignoring case and accents. Places and stores can be picked from
+  search matches every name, ignoring case and accents, and lists items at home first,
+  or in Shopping those that ran out. Places and stores can be picked from
   existing tags or entered in the same field. New items use count units, including data imports;
   a default amount of zero is valid.
 - **Recurring items are replaced on a date.** Set one under **Recurring** in the item sheet, such as every month from

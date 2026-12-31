@@ -24,7 +24,14 @@ const listPane = ref<HTMLElement | null>(null);
 watch(query, () => listPane.value?.scrollTo({ top: 0 }), { flush: 'post' });
 const creating = ref(false);
 const selected = ref<ItemId | null>(null);
-const results = computed(() => search(query.value));
+/** Items at home rank first, so results keep their places until the query changes: adding stock must not move a row. */
+const resultOrder = shallowRef<ItemId[]>([]);
+watch(query, (text) => (resultOrder.value = search(text).map((hit) => hit.item.id)));
+const results = computed(() => {
+  const place = new Map(resultOrder.value.map((id, i) => [id, i]));
+  const placeOf = (id: ItemId) => place.get(id) ?? place.size;
+  return search(query.value).sort((a, b) => placeOf(a.item.id) - placeOf(b.item.id));
+});
 function storageIcon(name: string | null) {
   const value = normName(name ?? '');
   if (/freezer|gefrier|tiefkuhl|tu dong/.test(value)) return Snowflake;

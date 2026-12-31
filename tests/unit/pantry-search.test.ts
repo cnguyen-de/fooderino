@@ -93,6 +93,25 @@ describe('buildSearchIndex', () => {
     expect(ids('fish')).toEqual(['salmon', 'soap']);
   });
 
+  it('ranks items at home above items that ran out, even on a closer match', () => {
+    const index = buildSearchIndex([
+      item('milk', 'Milk', { amount: 0 }),
+      item('powder', 'Milk powder', { amount: 0 }),
+      item('oat', 'Oat milk', { amount: 0.5 }),
+      item('almond', 'Almond milk')
+    ]);
+    expect(index('milk').map((h) => h.item_id)).toEqual(['almond', 'oat', 'milk', 'powder']);
+    expect(index('milk', 'out').map((h) => h.item_id)).toEqual(['milk', 'powder', 'almond', 'oat']);
+  });
+
+  it('ranks a real match that ran out above a typo guess at home', () => {
+    const index = buildSearchIndex([item('silk', 'Silk'), item('milk', 'Milk', { amount: 0 })]);
+    expect(index('milk').map((h) => h.item_id)).toEqual(['milk', 'silk']);
+
+    const reversed = buildSearchIndex([item('silk', 'Silk', { amount: 0 }), item('milk', 'Milk')]);
+    expect(reversed('milk', 'out').map((h) => h.item_id)).toEqual(['milk', 'silk']);
+  });
+
   it('includes items at zero stock and skips deleted or merged items', () => {
     expect(ids('oat')).toEqual(['oat']);
     expect(ids('powder')).toEqual([]);

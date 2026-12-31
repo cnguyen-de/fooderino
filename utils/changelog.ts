@@ -21,7 +21,8 @@ export const CHANGELOG: readonly Release[] = [
         text: 'For things you replace on a schedule, such as monthly contact lenses. Pick a date under Recurring in the item’s details: on that day the old one is removed and the item goes on your shopping list. It shows under Probably need a few days before.'
       },
       { title: 'Swipe between tabs', text: 'Swipe left or right to move between Home, Shopping and Cook.' }
-    ]
+    ],
+    improved: [{ title: 'Search', text: 'Items you have at home come first in the results. In Shopping, items that ran out come first.' }]
   },
   {
     date: '2026-12-22',
