@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { computed, nextTick, ref } from 'vue';
 import type { ItemId, LocalDate, PantryItem } from '~~/types/pantry';
-import Shop from '../../app/pages/shop.vue';
+import Shop from '../../app/components/tabs/ShopTab.vue';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../app/components/ui/collapsible';
 
 const item = (name: string, over: Partial<PantryItem> = {}): PantryItem => ({
@@ -33,6 +33,7 @@ async function renderPage(probablyNeed: PantryItem[], daysLeft?: number) {
   }));
   vi.stubGlobal('usePantryAction', () => (work: () => Promise<unknown>) => work());
   const page = mount(Shop, {
+    props: { active: true },
     attachTo: document.body,
     global: {
       components: { Collapsible, CollapsibleContent, CollapsibleTrigger },

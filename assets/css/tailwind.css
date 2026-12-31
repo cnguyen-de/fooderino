@@ -11,47 +11,65 @@ input[type='search']::-webkit-search-cancel-button {
   appearance: none;
 }
 
-/* A swipe between tabs: the page leaves under the finger's direction and the next one follows it in. */
-html[data-tab-swipe] .app-page {
-  view-transition-name: app-page;
+/*
+ * The slide between Home, Shopping and Cook. useTabSlide sets these attributes: `data-tab-slide` for as long as
+ * the transition runs, and `data-tab-held` while a finger holds it, when it moves by the finger and not by time.
+ */
+html[data-tab-slide] .tab-pager {
+  view-transition-name: tab-pager;
 }
-/* Named as well, so it stays put and above a page that was scrolled. */
-html[data-tab-swipe] .app-header {
-  view-transition-name: app-header;
+/* Named as well, so a toast stays above the sliding tabs. */
+html[data-tab-slide] [data-sonner-toaster] {
+  view-transition-name: toaster;
 }
-html[data-tab-swipe]::view-transition-group(app-header) {
-  z-index: 1;
+html[data-tab-slide]::view-transition-group(*),
+html[data-tab-slide]::view-transition-new(*) {
+  animation: none;
 }
-html[data-tab-swipe]::view-transition-group(*),
-html[data-tab-swipe]::view-transition-old(app-page),
-html[data-tab-swipe]::view-transition-new(app-page) {
-  animation-duration: 220ms;
-  animation-timing-function: ease-out;
+html[data-tab-slide]::view-transition-old(*) {
+  display: none;
 }
-html[data-tab-swipe]::view-transition-old(app-page),
-html[data-tab-swipe]::view-transition-new(app-page) {
+html[data-tab-slide]::view-transition-group(tab-pager) {
+  overflow: clip;
+}
+html[data-tab-slide]::view-transition-old(tab-pager),
+html[data-tab-slide]::view-transition-new(tab-pager) {
+  display: block;
   mix-blend-mode: normal;
+  animation: tab-to-left 280ms cubic-bezier(0.2, 0, 0, 1) both;
 }
-html[data-tab-swipe='next']::view-transition-old(app-page),
-html[data-tab-swipe='prev']::view-transition-new(app-page) {
-  animation-name: tab-left;
+html[data-tab-slide='next']::view-transition-new(tab-pager) {
+  animation-name: tab-from-right;
 }
-html[data-tab-swipe='next']::view-transition-new(app-page),
-html[data-tab-swipe='prev']::view-transition-old(app-page) {
-  animation-name: tab-right;
+html[data-tab-slide='prev']::view-transition-old(tab-pager) {
+  animation-name: tab-to-right;
 }
-html[data-tab-swipe]::view-transition-new(app-page) {
-  animation-direction: reverse;
-  animation-timing-function: ease-in;
+html[data-tab-slide='prev']::view-transition-new(tab-pager) {
+  animation-name: tab-from-left;
 }
-@keyframes tab-left {
+html[data-tab-held]::view-transition-old(tab-pager),
+html[data-tab-held]::view-transition-new(tab-pager) {
+  animation-play-state: paused;
+  animation-timing-function: linear;
+}
+@keyframes tab-to-left {
   to {
     transform: translateX(-100%);
   }
 }
-@keyframes tab-right {
+@keyframes tab-to-right {
   to {
     transform: translateX(100%);
+  }
+}
+@keyframes tab-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes tab-from-left {
+  from {
+    transform: translateX(-100%);
   }
 }
 

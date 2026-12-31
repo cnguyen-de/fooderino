@@ -1,16 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, onMounted, ref } from 'vue';
-import { useTabSwipe } from '../../app/composables/useTabSwipe';
-import { completesSwipe, dragAxis, neighbourTab } from '~~/utils/tab-swipe';
+import { defineComponent, h, ref, watch } from 'vue';
+import { useTabSlide } from '../../app/composables/useTabSlide';
+import { completesSwipe, dragAxis, TAB_PATHS, tabOf } from '~~/utils/tab-swipe';
 
 describe('swipe rules', () => {
-  it('knows the tab beside each page, and stays put in recipes and editors', () => {
-    expect([neighbourTab('/home', 'prev'), neighbourTab('/home', 'next')]).toEqual([undefined, '/shop']);
-    expect([neighbourTab('/shop/', 'prev'), neighbourTab('/shop', 'next')]).toEqual(['/home', '/cook']);
-    expect([neighbourTab('/cook/recipes', 'prev'), neighbourTab('/cook', 'next')]).toEqual(['/shop', undefined]);
-    for (const path of ['/cook/recipes/new', '/cook/recipes/1/edit', '/settings'])
-      expect(neighbourTab(path, 'prev')).toBeUndefined();
+  it('knows the tab each page is shown in, and that recipes and editors are pages of their own', () => {
+    expect(TAB_PATHS.map(tabOf)).toEqual([0, 1, 2]);
+    expect(['/shop/', '/cook/recipes', '/cook/history'].map(tabOf)).toEqual([1, 2, 2]);
+    expect(['/cook/recipes/new', '/cook/recipes/1/edit', '/settings', '/'].map(tabOf)).toEqual([
+      null,
+      null,
+      null,
+      null
+    ]);
   });
 
   it('takes a drag as sideways only when it clearly is', () => {
@@ -20,24 +23,33 @@ describe('swipe rules', () => {
   });
 
   it('switches after a third of the width, or on a quick flick', () => {
-    expect(completesSwipe(-150, 900, 400)).toBe(true);
+    expect(completesSwipe(150, 900, 400)).toBe(true);
     expect(completesSwipe(60, 100, 400)).toBe(true);
     expect(completesSwipe(60, 900, 400)).toBe(false);
     expect(completesSwipe(20, 10, 400)).toBe(false);
+    expect(completesSwipe(-150, 100, 400)).toBe(false);
   });
 });
 
-function render(path: string) {
-  const navigateTo = vi.fn(async (_path: string) => {});
-  vi.stubGlobal('useRoute', () => ({ path }));
-  vi.stubGlobal('useNuxtApp', () => ({ hook: () => () => {} }));
-  vi.stubGlobal('navigateTo', navigateTo);
-  vi.stubGlobal('onMounted', onMounted);
+/** Three tabs with the second one open, and a finger on it. */
+function render(tab: number) {
+  vi.stubGlobal('watch', watch);
   vi.stubGlobal('innerWidth', 400);
+  const shown = ref(tab);
+  const active = ref<number | null>(tab);
+  const seen: number[] = [];
   const page = mount(
     defineComponent(() => {
       const el = ref<HTMLElement | null>(null);
-      useTabSwipe(el);
+      useTabSlide(el, {
+        shown,
+        active,
+        show: async (to) => {
+          shown.value = to;
+          seen.push(to);
+        },
+        open: (to) => (active.value = to)
+      });
       return () => h('main', { ref: el }, [h('p', 'Milk'), h('input')]);
     }),
     { attachTo: document.body }
@@ -51,44 +63,89 @@ function render(path: string) {
     return event;
   };
   const swipe = async (from: [number, number], to: [number, number], selector = 'p') => {
+    await flushPromises();
     const target = page.get(selector).element;
     fire('touchstart', target, ...from);
+    // The finger rests, so only the distance counts.
     const move = fire('touchmove', target, ...to);
-    const during = (page.element as HTMLElement).style.transform;
-    fire('touchend', target, ...to);
     await flushPromises();
-    return { prevented: move.defaultPrevented, during };
+    const { tabSlide: during } = document.documentElement.dataset;
+    const held = document.documentElement.hasAttribute('data-tab-held');
+    const late = vi.spyOn(Event.prototype, 'timeStamp', 'get').mockReturnValue(1e9);
+    fire('touchend', target, ...to);
+    late.mockRestore();
+    // The end of the slide and the clean-up after it.
+    await flushPromises();
+    await flushPromises();
+    return { prevented: move.defaultPrevented, during, held };
   };
-  return { navigateTo, swipe, page };
+  return { swipe, shown, active, seen };
 }
 
-describe('swiping a page', () => {
+/** What useTabSlide needs of the browser's view transitions, finishing as soon as it is skipped. */
+function fakeTransitions() {
+  const cancel = vi.fn();
+  const animate = vi.fn((_frames: Keyframe[], _options: KeyframeAnimationOptions) => ({
+    finished: Promise.resolve(),
+    cancel
+  }));
+  const skipTransition = vi.fn();
+  Object.assign(document, {
+    getAnimations: () => [],
+    startViewTransition: (update: () => Promise<void>) => {
+      const ready = Promise.resolve().then(update);
+      const finished = new Promise<void>((done) => skipTransition.mockImplementation(() => done()));
+      return { ready, finished, skipTransition };
+    }
+  });
+  document.documentElement.animate = animate as never;
+  return { animate, cancel, skipTransition };
+}
+
+describe('swiping between tabs', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     document.body.innerHTML = '';
+    delete (document as Partial<Document>).startViewTransition;
   });
 
-  it('follows the finger and opens the next tab', async () => {
-    const { swipe, navigateTo } = render('/shop');
-    expect(await swipe([300, 200], [100, 210])).toEqual({ prevented: true, during: 'translateX(-200px)' });
-    expect(navigateTo).toHaveBeenCalledWith('/cook');
-    await swipe([100, 200], [300, 210]);
-    expect(navigateTo).toHaveBeenLastCalledWith('/home');
-    expect(document.documentElement.dataset.tabSwipe).toBeUndefined();
+  it('holds the transition under the finger, then finishes it from there and opens the tab', async () => {
+    const { animate, cancel, skipTransition } = fakeTransitions();
+    const { swipe, shown, active } = render(1);
+    const result = await swipe([300, 200], [100, 210]);
+
+    expect(result).toEqual({ prevented: true, during: 'next', held: true });
+    expect(animate.mock.calls.map(([frames, o]) => [o.pseudoElement, ...frames.map((f) => f.transform)])).toEqual([
+      ['::view-transition-old(tab-pager)', 'translateX(-50%)', 'translateX(-100%)'],
+      ['::view-transition-new(tab-pager)', 'translateX(50%)', 'translateX(0%)']
+    ]);
+    expect(skipTransition).toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect([shown.value, active.value]).toEqual([2, 2]);
+    expect(document.documentElement.dataset.tabSlide).toBeUndefined();
   });
 
-  it('only gives a little where there is no tab, and springs back', async () => {
-    const { swipe, navigateTo, page } = render('/home');
-    expect((await swipe([100, 200], [300, 200])).during).toBe('translateX(40px)');
-    expect(navigateTo).not.toHaveBeenCalled();
-    expect((page.element as HTMLElement).style.transform).toBe('');
+  it('goes back when let go too early', async () => {
+    const { animate } = fakeTransitions();
+    const { swipe, shown, active, seen } = render(1);
+    await swipe([100, 200], [160, 200]);
+    expect(animate.mock.calls[1]![0].map((f) => f.transform)).toEqual(['translateX(-85%)', 'translateX(-100%)']);
+    expect(seen).toEqual([0, 1]);
+    expect([shown.value, active.value]).toEqual([1, 1]);
   });
 
-  it('leaves scrolling, typing and the edge of the screen alone', async () => {
-    const { swipe, navigateTo } = render('/shop');
+  it('just changes the tab where the browser has no view transitions', async () => {
+    const { swipe, shown, active } = render(1);
+    await swipe([100, 200], [300, 200]);
+    expect([shown.value, active.value]).toEqual([0, 0]);
+  });
+
+  it('leaves scrolling, typing, the edge of the screen and the last tab alone', async () => {
+    const { swipe, seen } = render(2);
     expect((await swipe([200, 100], [170, 400])).prevented).toBe(false);
-    expect((await swipe([300, 200], [100, 200], 'input')).prevented).toBe(false);
+    expect((await swipe([100, 200], [300, 200], 'input')).prevented).toBe(false);
     expect((await swipe([10, 200], [300, 200])).prevented).toBe(false);
-    expect(navigateTo).not.toHaveBeenCalled();
+    expect((await swipe([300, 200], [100, 200])).prevented).toBe(false);
+    expect(seen).toEqual([]);
   });
 });

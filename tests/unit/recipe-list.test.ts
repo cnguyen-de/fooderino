@@ -4,7 +4,7 @@ import { ref } from 'vue';
 import type { RecipeKind } from '~~/types/cook';
 import type { LocalDate } from '~~/types/pantry';
 import type { RecipeView } from '~~/utils/cook';
-import RecipeList from '../../app/pages/cook/recipes/index.vue';
+import RecipeList from '../../app/components/cook/RecipeList.vue';
 import KindBadge from '../../app/components/cook/KindBadge.vue';
 
 const recipe = (name: string, kind: RecipeKind) =>

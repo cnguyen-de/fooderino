@@ -11,7 +11,7 @@ import {
   type MealSuggestions,
   type RecipeView
 } from '~~/utils/cook';
-import CookToday from '../../app/pages/cook/index.vue';
+import CookToday from '../../app/components/cook/CookToday.vue';
 import MealCard from '../../app/components/cook/MealCard.vue';
 
 const TODAY = '2026-11-18' as LocalDate;

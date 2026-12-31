@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import HouseholdGate from '~/components/pantry/HouseholdGate.vue';
 import PantryNotices from '~/components/pantry/PantryNotices.vue';
+import { tabOf } from '~~/utils/tab-swipe';
 import { ChefHat, History, House, Leaf, CloudOff, Megaphone, Settings, ShoppingBasket, Users } from 'lucide-vue-next';
 const hydrated = useState<boolean>('sync-hydrated', () => false);
 const route = useRoute();
-const hasDock = computed(() => route.name === 'home' || route.name === 'shop');
+/** The three tabs fill the screen, and each scrolls on its own. */
+const hasTabs = computed(() => tabOf(route.path) !== null);
 const active = (path: string) => route.path === path || route.path.startsWith(path + '/');
 const { status } = useSyncEngine();
 useRecurring();
-const page = ref<HTMLElement | null>(null);
-useTabSwipe(page);
 /** Shown on every page, because a change made now reaches the others only later. */
 const delayed = computed(() =>
   status.value === 'offline'
@@ -56,10 +56,10 @@ onMounted(() => {
 </script>
 <template>
   <div
-    class="mx-auto max-w-xl overflow-x-clip bg-background text-foreground sm:border-x"
-    :class="hasDock ? 'fixed inset-x-0 top-0 flex h-dvh flex-col' : 'min-h-dvh'"
-    :style="hasDock ? viewport : undefined">
-    <header class="app-header sticky top-0 z-20 shrink-0 space-y-1 border-b bg-background/90 px-3 py-2 backdrop-blur-xl">
+    class="mx-auto max-w-xl bg-background text-foreground sm:border-x"
+    :class="hasTabs ? 'fixed inset-x-0 top-0 flex h-dvh flex-col' : 'min-h-dvh'"
+    :style="hasTabs ? viewport : undefined">
+    <header class="sticky top-0 z-20 shrink-0 space-y-1 border-b bg-background/90 px-3 py-2 backdrop-blur-xl">
       <div class="flex items-center justify-between">
         <NuxtLink
           to="/home"
@@ -113,9 +113,7 @@ onMounted(() => {
       </nav>
     </header>
     <main
-      ref="page"
-      class="app-page"
-      :class="hasDock ? 'flex min-h-0 flex-1 flex-col overflow-y-auto' : 'pb-[calc(4rem+env(safe-area-inset-bottom))]'">
+      :class="hasTabs ? 'flex min-h-0 flex-1 flex-col overflow-y-auto' : 'pb-[calc(4rem+env(safe-area-inset-bottom))]'">
       <p v-if="!hydrated" class="p-4" role="status">Loading your household…</p>
       <HouseholdGate v-else-if="gated"><slot /></HouseholdGate>
       <slot v-else />

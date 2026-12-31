@@ -42,8 +42,12 @@ A local-first grocery list and recipe app built on Nuxt (`ssr: false`), Dexie an
   and is not listed again. The phones do this themselves while the app is open, after a sync (`useRecurring`), with
   command ids derived from the item and the date, so each date is handled once per household. Dates missed while nobody
   opened the app are handled once, not once each. An imported or copied item starts at its next date.
-- **Swiping switches tabs.** A sideways swipe moves between Home, Shopping and Cook (`useTabSwipe`). It is off in recipe
-  pages and editors, on inputs, and at the screen's edges, where phones have their own back gesture.
+- **The tabs are one page.** `/home`, `/shop`, `/cook`, `/cook/recipes` and `/cook/history` are one route record
+  (`pages/home.vue`), so Home, Shopping and Cook stay loaded and a switch only changes which one is
+  visible. A CSS view transition slides between them (`useTabSlide`, styled in `tailwind.css`); a sideways swipe holds
+  that transition paused and moves it with the finger. Never do work inside the switch: the screen stands still until
+  its update is done. Swiping is off in recipe pages and editors, on inputs, and at the screen's edges, where phones
+  have their own back gesture.
 - **Unpacking sets the best-before.** Each item in the bag shows the date it will get: its shelf life from
   today, or the date of what is still at home. Changing it replaces the date of any older stock, since an
   item holds one date. The server's `unpack` keeps the earlier date, so a later one follows as a `set`.

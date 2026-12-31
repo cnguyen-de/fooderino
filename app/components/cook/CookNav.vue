@@ -1,12 +1,15 @@
 <script setup lang="ts">
+/** Defaults to the page's own path. The Cook tab passes its own, as it also stays loaded beside other tabs. */
+const props = defineProps<{ path?: string }>();
 const route = useRoute();
+const current = computed(() => props.path ?? route.path);
 const tabs = [
   { path: '/cook', name: 'Today' },
   { path: '/cook/recipes', name: 'Recipes' },
   { path: '/cook/history', name: 'History' }
 ];
 const active = (path: string) =>
-  path === '/cook' ? route.path === '/cook' : route.path === path || route.path.startsWith(path + '/');
+  path === '/cook' ? current.value === '/cook' : current.value === path || current.value.startsWith(path + '/');
 </script>
 <template>
   <nav aria-label="Cook" class="grid grid-cols-3 border-b">
