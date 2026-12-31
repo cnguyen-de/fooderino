@@ -7,7 +7,7 @@ import { pendingSheets } from '~~/utils/sheets';
 import { createSyncEngine } from '~~/utils/sync-engine';
 import { getSyncState } from '~~/utils/sync-state';
 import type { RecipeId } from '~~/types/cook';
-import type { HouseholdId, Instant } from '~~/types/pantry';
+import type { HouseholdId, Instant, ItemId, LocalDate } from '~~/types/pantry';
 import { FakeServer } from '../support/fake-server';
 import fixture from '../fixtures/legacy-ingredients.json';
 
@@ -228,7 +228,9 @@ describe('Dexie v4 upgrade', () => {
     const db = openFooderinoDb(name);
     await db.open();
 
-    expect(await db.edits.where('store').equals('items').toArray()).toEqual([{ ...sheet, store: 'items', season: null }]);
+    expect(await db.edits.where('store').equals('items').toArray()).toEqual([
+      { ...sheet, store: 'items', season: null, recurrence: null }
+    ]);
     db.close();
   });
 
@@ -237,7 +239,7 @@ describe('Dexie v4 upgrade', () => {
     names.push(name);
     const db = openFooderinoDb(name);
     await db.open();
-    expect(db.verno).toBe(7);
+    expect(db.verno).toBe(8);
     expect(await db.commands.count()).toBe(0);
     db.close();
   });
@@ -263,8 +265,8 @@ describe('Dexie v5 upgrade', () => {
     const db = openFooderinoDb(name);
     await db.open();
 
-    expect(await db.table('items').get(row.id)).toEqual({ ...row, season: null });
-    expect(await db.table('edits').get(sheet.id)).toEqual({ ...sheet, season: null });
+    expect(await db.table('items').get(row.id)).toEqual({ ...row, season: null, recurrence: null });
+    expect(await db.table('edits').get(sheet.id)).toEqual({ ...sheet, season: null, recurrence: null });
     expect(await db.table('edits').get(recipe.id)).toEqual(recipe);
     db.close();
   });
@@ -333,7 +335,7 @@ describe('Dexie v7 upgrade', () => {
 
     const db = openFooderinoDb(name);
     await db.open();
-    expect((await getSyncState(db)).cursors).toEqual({ items: 3 });
+    expect((await getSyncState(db)).cursors).toEqual({});
     await createSyncEngine({ db, transport: server.transport('me') }).sync('full');
 
     expect(await db.recipes.get(pho.id)).toMatchObject({ name: 'Pho', kind: 'whole_meal' });
@@ -362,5 +364,39 @@ describe('convertPendingOps', () => {
       [item]
     );
     expect(commands).toEqual([expect.objectContaining({ kind: 'set', amount: 4, at: '2026-01-09T00:00:00.000Z' })]);
+  });
+});
+
+describe('Dexie v8 upgrade', () => {
+  it('pulls every item again, so a recurrence another phone set before the update arrives', async () => {
+    const name = `upgrade-v8-${crypto.randomUUID()}`;
+    names.push(name);
+    const v7 = openV3(name);
+    v7.version(4).stores({ recipes: 'id, seq', cooked: 'id, seq', edits: 'id, store' });
+    v7.version(6).stores({ mealIngredients: 'id, seq' });
+    v7.version(7).stores({});
+    const lenses = {
+      id: crypto.randomUUID() as ItemId, household_id: HOUSEHOLD as HouseholdId, name: 'Lenses', aliases: [], tags: [],
+      unit: 'count' as const, default_amount: 1, shelf_life_days: null, season: null, amount: 1, to_buy: 0,
+      best_before: null, merged_into: null, deleted_at: null, updated_at: '2026-12-20T18:00:00.000Z' as Instant, seq: 5
+    };
+    await v7.table('items').add(lenses);
+    await v7.table('syncState').put({
+      key: SYNC_STATE_KEY, device_id: 'd1', user_id: null, household_id: HOUSEHOLD,
+      hydrated_at: '2026-12-20T18:00:00.000Z', cursors: { recipes: 2, items: 5 }
+    });
+    v7.close();
+    const recurrence = { start: '2027-01-31' as LocalDate, every: 1, unit: 'month' as const };
+    const server = new FakeServer();
+    server.items.set(lenses.id, { ...lenses, recurrence });
+
+    const db = openFooderinoDb(name);
+    await db.open();
+    expect(await db.items.get(lenses.id)).toMatchObject({ recurrence: null });
+    expect((await getSyncState(db)).cursors).toEqual({ recipes: 2 });
+    await createSyncEngine({ db, transport: server.transport('me') }).sync('full');
+
+    expect(await db.items.get(lenses.id)).toMatchObject({ recurrence });
+    db.close();
   });
 });

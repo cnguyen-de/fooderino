@@ -15,6 +15,7 @@ import type {
   ItemRow,
   LocalDate,
   MemberRow,
+  Recurrence,
   RejectionReason,
   Stock,
   Tag,
@@ -32,6 +33,7 @@ import type {
   RecipeRow
 } from '~~/types/cook';
 import type { Season } from '~~/types/season';
+import { isRecurrence } from '~~/utils/pantry/recurring';
 import { isSeason } from '~~/utils/seasons';
 
 /** A server row or response that does not have the shape the client relies on. */
@@ -110,6 +112,12 @@ function season(v: unknown, path: string): Season {
   return { from: v.from, to: v.to };
 }
 const optSeason = nullable(season);
+
+function recurrence(v: unknown, path: string): Recurrence {
+  if (!isRecurrence(v)) throw new WireError(path, 'a recurrence, { start, every, unit }', v);
+  return { start: v.start, every: v.every, unit: v.unit };
+}
+const optRecurrence = nullable(recurrence);
 
 const TAG_KINDS: readonly TagKind[] = ['place', 'store', 'other'];
 const COMMAND_KINDS: readonly CommandKind[] = [
@@ -190,6 +198,7 @@ export function parseItem(raw: unknown): ItemRow {
     default_amount: num(r.default_amount, 'item.default_amount'),
     shelf_life_days: optNum(r.shelf_life_days, 'item.shelf_life_days'),
     season: optSeason(r.season, 'item.season'),
+    recurrence: optRecurrence(r.recurrence, 'item.recurrence'),
     amount: num(r.amount, 'item.amount'),
     to_buy: num(r.to_buy, 'item.to_buy'),
     best_before: optDate(r.best_before, 'item.best_before'),

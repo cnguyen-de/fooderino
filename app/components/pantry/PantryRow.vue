@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { House, Minus, Plus, ShoppingCart, Square } from 'lucide-vue-next';
+import { House, Minus, Plus, Repeat, ShoppingCart, Square } from 'lucide-vue-next';
 import type { PantryItem } from '~~/types/pantry';
-import { formatAmount, oneUse } from '~~/utils/pantry';
+import { formatAmount, formatRecurrence, oneUse } from '~~/utils/pantry';
 const props = defineProps<{
   item: PantryItem;
   /** The alias or tag a search found it by, when that is not its name. */
@@ -29,6 +29,14 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
       <span class="min-w-0 flex-1 truncate font-medium" :title="item.name">
         {{ item.name }}<span v-if="matched" class="font-normal text-muted-foreground"> · {{ matched }}</span>
       </span>
+      <span
+        v-if="item.recurrence"
+        class="flex shrink-0 items-center text-muted-foreground"
+        :title="`Replaced ${formatRecurrence(item.recurrence)}`"
+        ><Repeat class="size-3" aria-hidden="true" /><span class="sr-only"
+          >Replaced {{ formatRecurrence(item.recurrence) }}</span
+        ></span
+      >
       <span v-if="note" class="shrink-0 text-[11px] font-medium text-orange-700 dark:text-orange-300">{{ note }}</span>
       <span
         v-if="adding && item.to_buy > 0"

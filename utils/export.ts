@@ -1,10 +1,10 @@
 import { RECIPE_KINDS, type Quantity, type RecipeId, type RecipeKind, type RecipeRow } from '~~/types/cook';
-import type { HouseholdId, Instant, Item, ItemId, LocalDate, Tag } from '~~/types/pantry';
+import type { HouseholdId, Instant, Item, ItemId, LocalDate, Recurrence, Tag } from '~~/types/pantry';
 import type { Season } from '~~/types/season';
 import type { PendingSheet } from '~~/types/sync';
 import { db, type FooderinoDb } from '~~/utils/db';
 import { legacyIngredients } from '~~/utils/db-upgrade';
-import { isLive, isLocalDate, newId, normName, resolveItem, tidy } from '~~/utils/pantry';
+import { isLive, isLocalDate, isRecurrence, newId, normName, resolveItem, tidy } from '~~/utils/pantry';
 import type { ItemDraft } from '~~/utils/pantry-ops';
 import { projectPantry, readDeviceRows } from '~~/utils/pantry-projection';
 import { isSeason } from '~~/utils/seasons';
@@ -21,6 +21,7 @@ export interface ExportedItem {
   default_amount: number;
   shelf_life_days: number | null;
   season: Season | null;
+  recurrence: Recurrence | null;
   amount: number;
   to_buy: number;
   best_before: LocalDate | null;
@@ -63,6 +64,7 @@ export function buildExportPayload(input: {
       default_amount: i.default_amount,
       shelf_life_days: i.shelf_life_days,
       season: i.season,
+      recurrence: i.recurrence,
       amount: i.amount,
       to_buy: i.to_buy,
       best_before: i.best_before
@@ -137,6 +139,7 @@ function draftV2(raw: Json): ItemDraft | null {
     default_amount: count(raw.default_amount ?? 1),
     shelf_life_days: typeof days === 'number' && Number.isInteger(days) && days >= 0 ? days : null,
     season: isSeason(raw.season) ? { from: raw.season.from, to: raw.season.to } : null,
+    recurrence: isRecurrence(raw.recurrence) ? raw.recurrence : null,
     amount: count(raw.amount),
     to_buy: count(raw.to_buy),
     best_before: isLocalDate(raw.best_before) ? raw.best_before : null

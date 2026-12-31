@@ -340,6 +340,23 @@ describe('two devices through PostgREST, RLS and Realtime', () => {
     expect(await A.db.recipes.get(pho)).toMatchObject({ name: 'Pho bo', kind: 'whole_meal' });
   });
 
+  it('a recurring item reaches B, and a date both phones handle at once is handled once', async () => {
+    const recurrence = { start: '2099-01-31' as LocalDate, every: 1, unit: 'month' as const };
+    const id = (await A.ops.createItem({ name: 'Contact lenses', amount: 1, default_amount: 2, recurrence }))!;
+    await A.engine.sync('full');
+    await B.engine.sync('full');
+    expect(await B.item(id)).toMatchObject({ recurrence });
+
+    const onTheDay = (d: Device) => createPantryOps({ db: d.db, now: () => new Date(2099, 0, 31, 12) });
+    await Promise.all([onTheDay(A).runRecurring(), onTheDay(B).runRecurring()]);
+    await Promise.all([A.engine.sync('full'), B.engine.sync('full')]);
+    await A.engine.sync('full');
+
+    for (const d of [A, B]) expect(await d.item(id)).toMatchObject({ amount: 0, to_buy: 2, recurrence });
+    expect((await serverRow('item_events', 'item_id', id)).map((e) => e.kind)).toEqual(['waste']);
+    expect([...A.notices, ...B.notices].filter((n) => n.item_id === id)).toEqual([]);
+  });
+
   it("A's ingredient entries reach B with their deduction; an outsider can neither read nor write them", async () => {
     const tofu = (await A.ops.createItem({ name: 'Tofu', amount: 2 }))!;
     await A.engine.sync('full');

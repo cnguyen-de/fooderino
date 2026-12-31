@@ -16,7 +16,7 @@ const salt: PantryItem = {
   unit: 'count',
   default_amount: 1,
   shelf_life_days: null,
-  season: null,
+  season: null, recurrence: null,
   amount: 1,
   to_buy: 0,
   best_before: null
@@ -238,5 +238,59 @@ describe('item editor actions', () => {
     expect(ops.createItem).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Milk', amount: 1, tags: [{ kind: 'place', name: 'Fridge' }] })
     );
+  });
+});
+
+describe('item editor recurring date', () => {
+  const button = (sheet: ReturnType<typeof mount>, label: string) => sheet.get(`button[aria-label="${label}"]`);
+
+  it('starts a new item one interval from today, and follows the interval until a date is picked', async () => {
+    const { sheet, ops, open } = renderSheet({ id: null, creating: true, initialName: 'Contact lenses' });
+    await open();
+    await button(sheet, 'Every 1 month').trigger('click');
+    expect(field(sheet, 'Next date').element.value).toBe('2027-01-22');
+    await button(sheet, 'Every 2 weeks').trigger('click');
+    expect(field(sheet, 'Next date').element.value).toBe('2027-01-05');
+    await field(sheet, 'Next date').setValue('2027-01-31');
+    await button(sheet, 'Every 1 month').trigger('click');
+
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    expect(ops.createItem).toHaveBeenCalledWith(
+      expect.objectContaining({ recurrence: { start: '2027-01-31', every: 1, unit: 'month' } })
+    );
+  });
+
+  it('changes the interval from the next date on, and ignores one it cannot use', async () => {
+    const { sheet, ops, items, open } = renderSheet({ id: salt.id });
+    items.value = [{ ...salt, recurrence: { start: '2026-11-01' as LocalDate, every: 1, unit: 'month' } }];
+    await open();
+    expect(field(sheet, 'Next date').element.value).toBe('2027-01-01');
+    await field(sheet, 'Repeat every').setValue('0');
+    await field(sheet, 'Repeat every').setValue('6');
+    await sheet.get<HTMLSelectElement>('select[aria-label="Repeat unit"]').setValue('week');
+
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    expect(ops.editItem).toHaveBeenCalledWith(
+      salt.id,
+      expect.objectContaining({ recurrence: { start: '2027-01-01', every: 6, unit: 'week' } })
+    );
+  });
+
+  it('leaves the date alone when another field changes, and clears it on request', async () => {
+    const recurrence = { start: '2026-11-01' as LocalDate, every: 1, unit: 'month' as const };
+    const { sheet, ops, items, open } = renderSheet({ id: salt.id });
+    items.value = [{ ...salt, recurrence }];
+    await open();
+    await sheet.get('input').setValue('Sea salt');
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    expect(ops.editItem).toHaveBeenLastCalledWith(salt.id, expect.objectContaining({ recurrence }));
+
+    await button(sheet, 'Stop recurring').trigger('click');
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    expect(ops.editItem).toHaveBeenLastCalledWith(salt.id, expect.objectContaining({ recurrence: null }));
   });
 });

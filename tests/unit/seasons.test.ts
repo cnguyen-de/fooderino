@@ -13,7 +13,7 @@ const CALENDAR: readonly CalendarEntry[] = [
 
 const item = (name: string, over: Partial<PantryItem> = {}): PantryItem => ({
   id: name as ItemId, name, aliases: [], tags: [], unit: 'count', default_amount: 1, shelf_life_days: null,
-  season: null, amount: 0, to_buy: 0, best_before: null, ...over
+  season: null, recurrence: null, amount: 0, to_buy: 0, best_before: null, ...over
 });
 
 describe('season months', () => {

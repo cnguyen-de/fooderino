@@ -9,8 +9,10 @@ import type {
   Item,
   ItemId,
   ItemMetadata,
+  ItemEvent,
   ItemSheet,
   LocalDate,
+  Recurrence,
   Snapshot,
   Stock,
   Tag,
@@ -21,13 +23,21 @@ import type { PendingSheet, QueuedCommand, RejectionNotice } from '~~/types/sync
 import type { FooderinoDb } from '~~/utils/db';
 import {
   applyCommand,
+  defaultQty,
+  dueDate,
+  isLive,
+  isRecurrence,
+  localDateOf,
   minDate,
   newId,
+  nextOccurrence,
   normalizeAliases,
   normalizeTags,
   oneUse,
+  replacement,
   resolveItem,
   roundAmount,
+  runId,
   snapUse
 } from '~~/utils/pantry';
 import { projectPantry, readDeviceRows } from '~~/utils/pantry-projection';
@@ -49,6 +59,7 @@ export interface ItemDraft {
   default_amount?: number;
   shelf_life_days?: number | null;
   season?: Season | null;
+  recurrence?: Recurrence | null;
   amount?: number;
   to_buy?: number;
   best_before?: LocalDate | null;
@@ -63,6 +74,15 @@ export interface UnpackLine {
   best_before?: LocalDate | null;
   /** A place tag added to the item if it has none by that name. */
   place?: string;
+}
+
+/** What a check of the recurring items changed. */
+export interface RecurringRun {
+  /** Names of the items put on the shopping list. */
+  listed: string[];
+  /** Names of the items whose old stock was thrown out. */
+  binned: string[];
+  undo: UndoHandle | null;
 }
 
 export interface PantryOps {
@@ -87,6 +107,11 @@ export interface PantryOps {
   dismiss(id: ItemId): Promise<UndoHandle | null>;
   merge(src: ItemId, into: ItemId): Promise<UndoHandle | null>;
   deleteItem(id: ItemId): Promise<UndoHandle | null>;
+  /**
+   * Handles every recurring item whose date has come: throws out the old stock and lists the item, unless its
+   * replacement is already here. Safe to repeat, on any phone: each date is handled once.
+   */
+  runRecurring(): Promise<RecurringRun>;
   undo(handle: UndoHandle): Promise<UndoHandle | null>;
   /** Undoes commands by id, newest first, skipping any that were refused, already undone or cannot be undone. */
   undoCommands(ids: readonly CommandId[]): Promise<UndoHandle | null>;
@@ -105,7 +130,7 @@ export interface PantryOpsOptions {
 }
 
 const UNDOABLE: ReadonlySet<CommandKind> = new Set(['use', 'want', 'set', 'tick', 'unpack']);
-const META_KEYS = ['name', 'aliases', 'tags', 'unit', 'default_amount', 'shelf_life_days', 'season'] as const;
+const META_KEYS = ['name', 'aliases', 'tags', 'unit', 'default_amount', 'shelf_life_days', 'season', 'recurrence'] as const;
 
 /** Everything one gesture reads: the projected state, and the stamps a sheet edit has to beat. */
 interface Ctx {
@@ -113,6 +138,8 @@ interface Ctx {
   household: HouseholdId;
   at: Instant;
   stamps: ReadonlyMap<ItemId, readonly Instant[]>;
+  /** The household's history; empty unless the gesture asked for it. */
+  events: readonly ItemEvent[];
 }
 
 interface Plan {
@@ -123,12 +150,34 @@ interface Plan {
 }
 
 function sheetOf(item: Item): ItemSheet {
-  const { id, household_id, name, aliases, tags, unit, default_amount, shelf_life_days, season, deleted_at } = item;
-  return { id, household_id, name, aliases, tags, unit, default_amount, shelf_life_days, season, deleted_at };
+  const { id, household_id, name, aliases, tags, unit, default_amount, shelf_life_days, season, recurrence } = item;
+  const { deleted_at } = item;
+  return {
+    id,
+    household_id,
+    name,
+    aliases,
+    tags,
+    unit,
+    default_amount,
+    shelf_life_days,
+    season,
+    recurrence,
+    deleted_at
+  };
 }
 
 /** The editor hands over a Vue proxy, which IndexedDB cannot store. */
 const plainSeason = ({ from, to }: Season): Season => ({ from, to });
+
+const sameRecurrence = (a: Recurrence, b: Recurrence | null) =>
+  b !== null && a.start === b.start && a.every === b.every && a.unit === b.unit;
+
+/** A plain copy that starts in the future: a date already past, as in an old export, would count as due at once. */
+function futureRecurrence(r: Recurrence, today: LocalDate): Recurrence {
+  const { start, every, unit } = r;
+  return { start: start > today ? start : nextOccurrence(r, today), every, unit };
+}
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -139,7 +188,8 @@ function validSheet(s: ItemSheet): boolean {
     Number.isFinite(s.default_amount) &&
     s.default_amount >= 0 &&
     (s.shelf_life_days === null || (Number.isInteger(s.shelf_life_days) && s.shelf_life_days >= 0)) &&
-    (s.season === null || isSeason(s.season))
+    (s.season === null || isSeason(s.season)) &&
+    (s.recurrence === null || isRecurrence(s.recurrence))
   );
 }
 
@@ -151,10 +201,6 @@ function undoTarget(state: Snapshot, id: CommandId): ItemId | undefined {
   const inverse = state.log.get(id);
   if (!inverse) return undefined;
   return 'item_id' in inverse ? inverse.item_id : state.bag.get(inverse.bag_id)?.item_id;
-}
-
-function defaultQty(item: Item): number {
-  return item.default_amount > 0 ? item.default_amount : 1;
 }
 
 /** Quantities leave at the precision the reducer keeps. */
@@ -189,10 +235,14 @@ export function createPantryOps({
    * keep the commands that state accepts, and queue them with any sheet edit. Reading
    * inside the transaction serializes rapid taps, so each plans on the one before it.
    */
-  async function execute(plan: (ctx: Ctx) => Plan | null): Promise<{ handle: UndoHandle | null; queued: number }> {
+  async function execute(
+    plan: (ctx: Ctx) => Plan | null,
+    { events = false } = {}
+  ): Promise<{ handle: UndoHandle | null; queued: number }> {
     const notices: RejectionNotice[] = [];
-    const outcome = await db.transaction('rw', pantryTables(db), async () => {
-      const rows = await readDeviceRows(db, { events: false });
+    const tables = events ? [...pantryTables(db), db.events] : pantryTables(db);
+    const outcome = await db.transaction('rw', tables, async () => {
+      const rows = await readDeviceRows(db, { events });
       const household = rows.household_id;
       if (!household) throw new Error('This device holds no household yet');
 
@@ -202,8 +252,9 @@ export function createPantryOps({
       for (const edit of rows.edits) stamp(edit.id, edit.updated_at);
       for (const c of rows.commands) if (c.kind === 'create') stamp(c.item_id, c.at);
 
-      const { snapshot } = projectPantry(rows);
-      const ctx: Ctx = { state: snapshot, household, at: now().toISOString() as Instant, stamps };
+      const { snapshot, events: history } = projectPantry(rows);
+      const at = now().toISOString() as Instant;
+      const ctx: Ctx = { state: snapshot, household, at, stamps, events: events ? history : [] };
       const p = plan(ctx);
       if (!p) return { handle: null, queued: 0 };
 
@@ -291,13 +342,16 @@ export function createPantryOps({
           shelf_life_days: draft.shelf_life_days ?? null
         };
         const commands: Command[] = [{ ...base(ctx, id), kind: 'create', item, start }];
-        if (!draft.season) return { commands };
-        if (!isSeason(draft.season)) throw new RangeError(`Invalid season for ${name}`);
+        const { season, recurrence } = draft;
+        if (!season && !recurrence) return { commands };
+        if (season && !isSeason(season)) throw new RangeError(`Invalid season for ${name}`);
+        if (recurrence && !isRecurrence(recurrence)) throw new RangeError(`Invalid recurring date for ${name}`);
         const sheet: ItemSheet = {
           id,
           household_id: ctx.household,
           ...item,
-          season: plainSeason(draft.season),
+          season: season ? plainSeason(season) : null,
+          recurrence: recurrence ? futureRecurrence(recurrence, localDateOf(ctx.at)) : null,
           deleted_at: null
         };
         // The create lands stamped `at`; a sheet stamped the same would count as already settled and be dropped.
@@ -328,6 +382,11 @@ export function createPantryOps({
         }
         if (patch.tags !== undefined) patch.tags = normalizeTags(patch.tags);
         if (patch.season) patch.season = plainSeason(patch.season);
+        // Left as it was, a date that has come stays due.
+        if (patch.recurrence && isRecurrence(patch.recurrence))
+          patch.recurrence = sameRecurrence(patch.recurrence, item.recurrence)
+            ? item.recurrence
+            : futureRecurrence(patch.recurrence, localDateOf(ctx.at));
         const sheet = sheetPlan(ctx, item, patch);
         if (sheet.sheet && !validSheet(sheet.sheet)) throw new RangeError(`Invalid edit for item ${id}`);
         return { commands, ...sheet };
@@ -417,6 +476,41 @@ export function createPantryOps({
         const item = live(ctx, id);
         return item ? { commands: [], ...sheetPlan(ctx, item, { deleted_at: ctx.at }) } : null;
       }),
+
+    async runRecurring() {
+      const listed: string[] = [];
+      const binned: string[] = [];
+      const plan = (ctx: Ctx): Plan => {
+        const today = localDateOf(ctx.at);
+        const owner = (id: ItemId) => live(ctx, id)?.id;
+        const openBag = [...ctx.state.bag.values()].filter((b) => b.state === 'open');
+        const commands = [...ctx.state.items.values()].filter(isLive).flatMap((item): Command[] => {
+          const { recurrence } = item;
+          const date = dueDate(item, today, ctx.state.log);
+          if (!recurrence || !date) return [];
+          const { home, bagged } = replacement(
+            { recurrence },
+            date,
+            ctx.events.filter((e) => owner(e.item_id) === item.id),
+            openBag.filter((b) => owner(b.item_id) === item.id)
+          );
+          const old = roundAmount(item.amount - Math.min(item.amount, home));
+          const replaced = home > 0 || bagged;
+          const to_buy = item.to_buy > 0 || replaced ? item.to_buy : defaultQty(item);
+          if (old > 0) binned.push(item.name);
+          if (to_buy > item.to_buy) listed.push(item.name);
+          const step = (kind: 'bin' | 'list') => ({ ...base(ctx, item.id), id: runId(item.id, date, kind) });
+          return [
+            ...(old > 0 ? [{ ...step('bin'), kind: 'use' as const, qty: old, waste: true }] : []),
+            // Sent even when the amount stays the same: its receipt marks the date as handled.
+            { ...step('list'), kind: 'want' as const, qty: to_buy }
+          ];
+        });
+        return { commands };
+      };
+      const { handle } = await execute(plan, { events: true });
+      return { listed, binned, undo: handle };
+    },
 
     undo: (handle) =>
       run((ctx) => {

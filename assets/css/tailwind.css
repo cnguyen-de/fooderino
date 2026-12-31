@@ -11,6 +11,50 @@ input[type='search']::-webkit-search-cancel-button {
   appearance: none;
 }
 
+/* A swipe between tabs: the page leaves under the finger's direction and the next one follows it in. */
+html[data-tab-swipe] .app-page {
+  view-transition-name: app-page;
+}
+/* Named as well, so it stays put and above a page that was scrolled. */
+html[data-tab-swipe] .app-header {
+  view-transition-name: app-header;
+}
+html[data-tab-swipe]::view-transition-group(app-header) {
+  z-index: 1;
+}
+html[data-tab-swipe]::view-transition-group(*),
+html[data-tab-swipe]::view-transition-old(app-page),
+html[data-tab-swipe]::view-transition-new(app-page) {
+  animation-duration: 220ms;
+  animation-timing-function: ease-out;
+}
+html[data-tab-swipe]::view-transition-old(app-page),
+html[data-tab-swipe]::view-transition-new(app-page) {
+  mix-blend-mode: normal;
+}
+html[data-tab-swipe='next']::view-transition-old(app-page),
+html[data-tab-swipe='prev']::view-transition-new(app-page) {
+  animation-name: tab-left;
+}
+html[data-tab-swipe='next']::view-transition-new(app-page),
+html[data-tab-swipe='prev']::view-transition-old(app-page) {
+  animation-name: tab-right;
+}
+html[data-tab-swipe]::view-transition-new(app-page) {
+  animation-direction: reverse;
+  animation-timing-function: ease-in;
+}
+@keyframes tab-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes tab-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* Below the app header, so a toast never blocks switching tabs. */
 [data-sonner-toaster][data-y-position='top'] {
   top: calc(6.5rem + env(safe-area-inset-top)) !important;

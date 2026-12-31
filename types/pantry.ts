@@ -20,6 +20,14 @@ export interface Tag {
 }
 export type Unit = 'count' | 'gram';
 
+export type RecurrenceUnit = 'day' | 'week' | 'month';
+/** When an item is replaced: on `start`, and every `every` units after it. */
+export interface Recurrence {
+  start: LocalDate;
+  every: number;
+  unit: RecurrenceUnit;
+}
+
 /** Record-level LWW fields, pushed by the client. */
 export interface ItemMetadata {
   name: string;
@@ -30,10 +38,12 @@ export interface ItemMetadata {
   shelf_life_days: number | null;
   /** Null when the item has no season: year-round, or not known. */
   season: Season | null;
+  /** On each date the old stock is thrown out and the item goes on the shopping list. Null for other items. */
+  recurrence: Recurrence | null;
 }
 
-/** A `create` command's metadata. A season follows the create as an items sheet, so the server's create needs no season. */
-export type CreateMetadata = Omit<ItemMetadata, 'season'>;
+/** A `create` command's metadata. A season or recurrence follows as an items sheet, so the server's create needs neither. */
+export type CreateMetadata = Omit<ItemMetadata, 'season' | 'recurrence'>;
 
 /** Server-owned counters. Only commands change them. */
 export interface Stock {
@@ -218,6 +228,8 @@ export interface UseSoonEntry {
 export interface BuyEntry {
   item: PantryItem;
   qty: number;
+  /** Days until a recurring item's date; absent when purchase history suggests the item. */
+  days_left?: number;
 }
 
 /** A place group on Home or a store group on Shopping. `name: null` is the Unsorted group. */
@@ -239,6 +251,8 @@ export interface PantryView {
   items: PantryItem[];
   home: { useSoon: UseSoonEntry[]; mostUsed: PantryItem[]; byPlace: ItemGroup[] };
   shopping: { byStore: ItemGroup[]; probablyNeed: BuyEntry[]; ranOut: PantryItem[]; bag: BagLine[] };
+  /** Recurring items whose date has come and that no phone has handled yet. */
+  due: PantryItem[];
   byId(id: ItemId): PantryItem | undefined;
   history(id: ItemId): ItemEvent[];
 }

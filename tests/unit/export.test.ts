@@ -18,7 +18,7 @@ const NOW = '2026-11-16T12:00:00.000Z';
 
 const item = (over: Partial<Item>): Item => ({
   id: crypto.randomUUID() as ItemId, household_id: HOUSEHOLD as HouseholdId, name: 'Milk', aliases: [], tags: [],
-  unit: 'count', default_amount: 1, shelf_life_days: null, season: null, amount: 0, to_buy: 0, best_before: null,
+  unit: 'count', default_amount: 1, shelf_life_days: null, season: null, recurrence: null, amount: 0, to_buy: 0, best_before: null,
   merged_into: null, deleted_at: null, ...over
 });
 const legacyRecipe = (id: string, over: Record<string, unknown> = {}) => ({

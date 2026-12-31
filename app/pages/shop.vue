@@ -5,10 +5,10 @@ import ItemSheet from '~/components/pantry/ItemSheet.vue';
 import UnpackSheet from '~/components/pantry/UnpackSheet.vue';
 import type { UndoHandle } from '~/composables/usePantry';
 import type { ItemId, PantryItem } from '~~/types/pantry';
-import { ChevronDown, House, Leaf, PackageOpen, Plus, X } from 'lucide-vue-next';
+import { ChevronDown, House, Leaf, PackageOpen, Plus, Repeat, X } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { inSeasonOn } from '~~/utils/seasons';
-import { formatAmount } from '~~/utils/pantry';
+import { daysLeftText, formatAmount } from '~~/utils/pantry';
 const { view, search, ops, historyComplete, today } = usePantry();
 const act = usePantryAction();
 const query = ref('');
@@ -36,11 +36,17 @@ function submit() {
 }
 const suggestions = computed(() =>
   [
-    { title: 'Probably need', hint: 'From purchase history', rows: view.value.shopping.probablyNeed },
+    {
+      title: 'Probably need',
+      hint: view.value.shopping.probablyNeed.some((row) => row.days_left !== undefined)
+        ? 'Due soon and purchase history'
+        : 'From purchase history',
+      rows: view.value.shopping.probablyNeed
+    },
     {
       title: 'Ran out',
       hint: 'Used up at home',
-      rows: view.value.shopping.ranOut.map((item) => ({ item, qty: undefined }))
+      rows: view.value.shopping.ranOut.map((item) => ({ item, qty: undefined, days_left: undefined }))
     }
   ].filter((group) => group.rows.length)
 );
@@ -172,7 +178,7 @@ async function create() {
         </div>
         <CollapsibleContent class="space-y-1"
           ><div
-            v-for="{ item, qty } in group.rows"
+            v-for="{ item, qty, days_left } in group.rows"
             :key="item.id"
             class="flex h-9 items-center rounded-lg bg-muted/40 text-sm transition-colors focus-within:bg-muted/80 hover:bg-muted/80">
             <Button
@@ -188,6 +194,12 @@ async function create() {
               class="flex h-9 min-w-0 flex-1 items-center gap-2 text-left"
               @click="selected = item.id">
               <span class="min-w-0 flex-1 truncate font-medium" :title="item.name">{{ item.name }}</span>
+              <span
+                v-if="days_left !== undefined"
+                class="flex shrink-0 items-center gap-1 text-[11px] font-medium text-orange-700 dark:text-orange-300"
+                ><Repeat class="size-3" aria-hidden="true" /><span class="sr-only">Recurring: </span
+                >{{ daysLeftText(days_left) }}</span
+              >
               <span v-if="inSeasonOn(item, today)" class="flex shrink-0 items-center text-primary" title="In season"
                 ><Leaf class="size-3" aria-hidden="true" /><span class="sr-only">In season</span></span
               >

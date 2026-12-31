@@ -36,6 +36,14 @@ A local-first grocery list and recipe app built on Nuxt (`ssr: false`), Dexie an
   search matches every name, ignoring case and accents. Places and stores can be picked from
   existing tags or entered in the same field. New items use count units, including data imports;
   a default amount of zero is valid.
+- **Recurring items are replaced on a date.** Set one under **Recurring** in the item sheet, such as every month from
+  1 February. On each date the stock at home is thrown out and the item goes on the shopping list; up to a week before,
+  it shows under **Probably need**. What was bought or added at home in that time counts as the replacement, so it stays
+  and is not listed again. The phones do this themselves while the app is open, after a sync (`useRecurring`), with
+  command ids derived from the item and the date, so each date is handled once per household. Dates missed while nobody
+  opened the app are handled once, not once each. An imported or copied item starts at its next date.
+- **Swiping switches tabs.** A sideways swipe moves between Home, Shopping and Cook (`useTabSwipe`). It is off in recipe
+  pages and editors, on inputs, and at the screen's edges, where phones have their own back gesture.
 - **Unpacking sets the best-before.** Each item in the bag shows the date it will get: its shelf life from
   today, or the date of what is still at home. Changing it replaces the date of any older stock, since an
   item holds one date. The server's `unpack` keeps the earlier date, so a later one follows as a `set`.
@@ -60,13 +68,16 @@ Create `.env` with:
 | `BASE_URL` | Public origin, used to build share links (defaults to `http://localhost:3000`) |
 
 Apply `supabase/schema-v2.sql`, then `supabase/cook.sql`, then `supabase/seasons.sql`, then
-`supabase/meal-ingredients.sql`, then `supabase/whole-meal.sql`, to the database before the first
-run. An existing database gets `supabase/seasons.sql` before this client deploys, since the client
+`supabase/meal-ingredients.sql`, then `supabase/whole-meal.sql`, then `supabase/recurring.sql`, to the
+database before the first run. An existing database gets `supabase/seasons.sql` before this client deploys, since the client
 pushes the `season` column with every item sheet. It also gets `supabase/meal-ingredients.sql` before
 this client deploys, since the client pulls the `meal_ingredients` table on every sync and a missing
 table fails the pull. It also gets `supabase/whole-meal.sql` before this client deploys, since the
 client pushes the `whole_meal` column with every recipe sheet and the server refuses a sheet with a
-column it does not have. These three files are safe to run again.
+column it does not have. It also gets `supabase/recurring.sql` before this client deploys, since the
+client pushes the `recurrence` column with every item sheet. These four files are safe to run again;
+run `supabase/recurring.sql` after every run of `supabase/seasons.sql`, which would otherwise bring
+back a household move that drops recurring dates.
 Migrating an existing database also needs `supabase/backfill-v2.sql`, then `supabase/verify-v2.sql`
 to check it. A database that predates recipes in households gets `supabase/cook.sql` before this
 client deploys: it moves each user's saved recipes to their household.

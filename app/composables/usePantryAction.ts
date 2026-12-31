@@ -3,11 +3,12 @@ import type { UndoHandle } from './usePantry';
 
 export function usePantryAction() {
   const { ops } = usePantry();
-  return async (work: () => Promise<UndoHandle | null>, message?: string) => {
+  return async (work: () => Promise<UndoHandle | null>, message?: string | (() => string | undefined)) => {
     try {
       const handle = await work();
-      if (handle && message)
-        toast(message, {
+      const text = typeof message === 'function' ? message() : message;
+      if (handle && text)
+        toast(text, {
           action: {
             label: 'Undo',
             onClick: () => {

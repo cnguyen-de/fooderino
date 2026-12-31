@@ -1,6 +1,8 @@
-import type { BagEntry, EventId, Instant, Item, ItemEvent, ItemId, LocalDate } from '~~/types/pantry';
+import type { BagEntry, CommandId, EventId, Instant, Item, ItemEvent, ItemId, LocalDate } from '~~/types/pantry';
+import { defaultQty } from './amount';
 import { addDays, daysBetween, localDateOf } from './dates';
 import { isLive, resolveItem } from './merge';
+import { leadDays, replacement, upcomingDate } from './recurring';
 
 export interface SuggestRules {
   /** Only purchases and uses this many days back count. */
@@ -26,6 +28,8 @@ export interface SuggestInput {
   items: readonly Item[];
   bag: readonly BagEntry[];
   events: readonly ItemEvent[];
+  /** Accepted commands, which tell the recurring dates already handled. */
+  log?: ReadonlyMap<CommandId, unknown>;
   today: LocalDate;
   rules: SuggestRules;
   /** False until first hydration finishes; buy suggestions stay empty until then. */
@@ -33,6 +37,9 @@ export interface SuggestInput {
 }
 
 export interface Suggestions {
+  /** Recurring items close to their date, soonest first. */
+  dueSoon: { item: Item; qty: number; days_left: number }[];
+  /** Due by how often the household buys them. */
   probablyNeed: { item: Item; qty: number }[];
   ranOut: Item[];
   useSoon: { item: Item; best_before: LocalDate; days_left: number }[];
@@ -108,7 +115,17 @@ function cadenceOf(h: History | undefined, rules: SuggestRules) {
   return { gap: median(gaps), qty: median([...h.purchases.values()]), last: days[days.length - 1]! };
 }
 
-export function suggest({ items, bag, events, today, rules, historyComplete }: SuggestInput): Suggestions {
+const NO_LOG: ReadonlyMap<CommandId, unknown> = new Map();
+
+export function suggest({
+  items,
+  bag,
+  events,
+  log = NO_LOG,
+  today,
+  rules,
+  historyComplete
+}: SuggestInput): Suggestions {
   const live = items.filter(isLive).sort(byName);
   const horizon = addDays(today, rules.useSoonDays);
   const useSoon = live
@@ -118,18 +135,33 @@ export function suggest({ items, bag, events, today, rules, historyComplete }: S
         : []
     )
     .sort((a, b) => a.days_left - b.days_left);
-  if (!historyComplete) return { probablyNeed: [], ranOut: [], useSoon };
+  if (!historyComplete) return { dueSoon: [], probablyNeed: [], ranOut: [], useSoon };
 
   const byId = new Map(items.map((i) => [i.id, i]));
   const inBag = new Set(bag.filter((b) => b.state === 'open').flatMap((b) => resolveItem(byId, b.item_id)?.id ?? []));
   const history = histories(items, events, today, rules);
+  const dueSoon: Suggestions['dueSoon'] = [];
   const probablyNeed: Suggestions['probablyNeed'] = [];
   const ranOut: Item[] = [];
 
   for (const item of live) {
     if (item.to_buy > 0 || inBag.has(item.id)) continue;
     const h = history.get(item.id);
-    const cadence = cadenceOf(h, rules);
+    const { recurrence } = item;
+    const date = recurrence && upcomingDate(item, today, log);
+    if (recurrence && date) {
+      const days_left = daysBetween(today, date);
+      const lead = leadDays(recurrence);
+      if (days_left <= lead) {
+        const own = events.filter((e) => resolveItem(byId, e.item_id)?.id === item.id);
+        const skipped = h !== undefined && h.lastDismissDay !== null && h.lastDismissDay >= addDays(date, -lead);
+        if (!skipped && replacement({ recurrence }, date, own, []).home === 0)
+          dueSoon.push({ item, qty: defaultQty(item), days_left });
+        continue;
+      }
+    }
+    // A recurring item goes by its date, not by how often it was bought.
+    const cadence = recurrence ? null : cadenceOf(h, rules);
     if (h && cadence) {
       const due = daysBetween(cadence.last, today) >= Math.ceil(rules.dueFraction * cadence.gap);
       const snoozed =
@@ -143,5 +175,6 @@ export function suggest({ items, bag, events, today, rules, historyComplete }: S
       ranOut.push(item);
     }
   }
-  return { probablyNeed, ranOut, useSoon };
+  dueSoon.sort((a, b) => a.days_left - b.days_left);
+  return { dueSoon, probablyNeed, ranOut, useSoon };
 }

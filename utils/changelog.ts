@@ -14,6 +14,16 @@ export interface Release {
 /** Shown on /changelog, newest first. Written by hand: leave out what nobody using the app would notice. */
 export const CHANGELOG: readonly Release[] = [
   {
+    date: '2026-12-31',
+    added: [
+      {
+        title: 'Recurring items',
+        text: 'For things you replace on a schedule, such as monthly contact lenses. Pick a date under Recurring in the item’s details: on that day the old one is removed and the item goes on your shopping list. It shows under Probably need a few days before.'
+      },
+      { title: 'Swipe between tabs', text: 'Swipe left or right to move between Home, Shopping and Cook.' }
+    ]
+  },
+  {
     date: '2026-12-22',
     added: [
       {

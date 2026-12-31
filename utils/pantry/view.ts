@@ -13,6 +13,7 @@ import type {
 import { inSeasonOn } from '~~/utils/seasons';
 import { normName } from './ids';
 import { isLive, resolveItem } from './merge';
+import { dueDate } from './recurring';
 import { suggest, useCounts, type SuggestRules } from './suggest';
 
 export interface PantryViewInput {
@@ -26,8 +27,22 @@ export interface PantryViewInput {
 const MOST_USED_LIMIT = 10;
 
 function toPantryItem(item: Item): PantryItem {
-  const { id, name, aliases, tags, unit, default_amount, shelf_life_days, season, amount, to_buy, best_before } = item;
-  return { id, name, aliases, tags, unit, default_amount, shelf_life_days, season, amount, to_buy, best_before };
+  const { id, name, aliases, tags, unit, default_amount, shelf_life_days, season, recurrence } = item;
+  const { amount, to_buy, best_before } = item;
+  return {
+    id,
+    name,
+    aliases,
+    tags,
+    unit,
+    default_amount,
+    shelf_life_days,
+    season,
+    recurrence,
+    amount,
+    to_buy,
+    best_before
+  };
 }
 
 const byName = (a: PantryItem, b: PantryItem) => a.name.localeCompare(b.name);
@@ -60,7 +75,7 @@ export function buildPantryView({ snapshot, events, today, rules, historyComplet
   const live = [...pantry.values()];
 
   const bag = [...snapshot.bag.values()];
-  const s = suggest({ items: all, bag, events, today, rules, historyComplete });
+  const s = suggest({ items: all, bag, events, log: snapshot.log, today, rules, historyComplete });
   const uses = useCounts(all, events, today, rules);
   const useCount = (item: PantryItem) => uses.get(item.id) ?? 0;
   const byUse = (a: PantryItem, b: PantryItem) => useCount(b) - useCount(a) || byName(a, b);
@@ -94,14 +109,18 @@ export function buildPantryView({ snapshot, events, today, rules, historyComplet
         'store',
         byName
       ),
-      probablyNeed: seasonFirst(
-        s.probablyNeed.map((p) => ({ item: project(p.item), qty: p.qty })),
-        (p) => p.item,
-        today
-      ),
+      probablyNeed: [
+        ...s.dueSoon.map((p) => ({ ...p, item: project(p.item) })),
+        ...seasonFirst(
+          s.probablyNeed.map((p) => ({ item: project(p.item), qty: p.qty })),
+          (p) => p.item,
+          today
+        )
+      ],
       ranOut: seasonFirst(s.ranOut.map(project), (i) => i, today),
       bag: bagLines
     },
+    due: live.filter((i) => dueDate(i, today, snapshot.log) !== null),
     byId(id) {
       const item = resolveItem(snapshot.items, id);
       return item && project(item);

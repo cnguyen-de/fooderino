@@ -98,6 +98,24 @@ async function upgradeToV7(tx: Transaction): Promise<void> {
     });
 }
 
+/**
+ * Items stored before recurring dates existed have none. A date another phone set reached this one without it,
+ * so items are pulled again from the start.
+ */
+async function upgradeToV8(tx: Transaction): Promise<void> {
+  const noRecurrence = (row: { recurrence?: unknown }) => {
+    row.recurrence ??= null;
+  };
+  await tx.table('items').toCollection().modify(noRecurrence);
+  await tx.table('edits').where('store').equals('items').modify(noRecurrence);
+  await tx
+    .table('syncState')
+    .toCollection()
+    .modify((state: SyncStateRow) => {
+      delete state.cursors.items;
+    });
+}
+
 export function openFooderinoDb(name = 'FooderinoDB'): FooderinoDb {
   const db = new Dexie(name) as FooderinoDb;
 
@@ -141,6 +159,8 @@ export function openFooderinoDb(name = 'FooderinoDB'): FooderinoDb {
   db.version(6).stores({ mealIngredients: 'id, seq' });
 
   db.version(7).stores({}).upgrade(upgradeToV7);
+
+  db.version(8).stores({}).upgrade(upgradeToV8);
 
   return db;
 }

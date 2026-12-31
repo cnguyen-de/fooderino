@@ -4,8 +4,9 @@ import type { Month } from '~~/types/season';
 import AmountStepper from '~/components/pantry/AmountStepper.vue';
 import BestBeforePicker from '~/components/pantry/BestBeforePicker.vue';
 import DetailRow from '~/components/pantry/DetailRow.vue';
+import RecurrencePicker from '~/components/pantry/RecurrencePicker.vue';
 import TagPicker from '~/components/pantry/TagPicker.vue';
-import { bestBeforeText, isUseSoon } from '~/utils/best-before';
+import { bestBeforeText, isUseSoon, recurrenceText } from '~/utils/best-before';
 import { amountField, daysBetween, localDate, localDateOf, normName, parseAmount } from '~~/utils/pantry';
 import { formatSeason, importsOf, matchCalendar, monthName } from '~~/utils/seasons';
 import { SEASON_CALENDAR } from '~~/utils/seasons/calendar';
@@ -17,6 +18,7 @@ import {
   MapPin,
   Merge,
   Plus,
+  Repeat,
   ShoppingCart,
   SlidersHorizontal,
   Store,
@@ -43,7 +45,8 @@ const newItem = (name = ''): ItemMetadata => ({
   unit: 'count',
   default_amount: 1,
   shelf_life_days: null,
-  season: null
+  season: null,
+  recurrence: null
 });
 const draft = ref(newItem());
 const amount = ref('');
@@ -92,7 +95,7 @@ const chosen = (kind: TagKind) =>
     .map((t) => t.name)
     .join(', ');
 
-type Section = 'best' | 'place' | 'store' | 'more';
+type Section = 'best' | 'recurring' | 'place' | 'store' | 'more';
 /** The one section showing its fields; the others show only their value. */
 const section = ref<Section | null>(null);
 const sectionOpen = (name: Section) => section.value === name;
@@ -177,7 +180,8 @@ watch([() => props.id, () => props.creating], ([id, creating]) => {
         unit: item.unit,
         default_amount: item.default_amount,
         shelf_life_days: item.shelf_life_days,
-        season: item.season
+        season: item.season,
+        recurrence: item.recurrence
       }
     : newItem(props.initialName?.trim());
   const unit = draft.value.unit;
@@ -378,6 +382,15 @@ async function remove() {
               :open="sectionOpen('best')"
               @update:open="showSection('best', $event)">
               <BestBeforePicker v-model="best" :today="today" label="Best before" />
+            </DetailRow>
+            <DetailRow
+              :icon="Repeat"
+              label="Recurring"
+              :value="recurrenceText(draft.recurrence, today)"
+              empty="Off"
+              :open="sectionOpen('recurring')"
+              @update:open="showSection('recurring', $event)">
+              <RecurrencePicker v-model="draft.recurrence" :today="today" />
             </DetailRow>
             <DetailRow
               :icon="MapPin"

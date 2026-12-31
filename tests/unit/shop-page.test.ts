@@ -13,18 +13,18 @@ const item = (name: string, over: Partial<PantryItem> = {}): PantryItem => ({
   unit: 'count',
   default_amount: 1,
   shelf_life_days: null,
-  season: null,
+  season: null, recurrence: null,
   amount: 0,
   to_buy: 0,
   best_before: null,
   ...over
 });
 
-async function renderPage(probablyNeed: PantryItem[]) {
+async function renderPage(probablyNeed: PantryItem[], daysLeft?: number) {
   const ops = { addToShopping: vi.fn(async () => null), dismiss: vi.fn(async () => null) };
   vi.stubGlobal('usePantry', () => ({
     view: computed(() => ({
-      shopping: { byStore: [], probablyNeed: probablyNeed.map((i) => ({ item: i, qty: 2 })), ranOut: [], bag: [] }
+      shopping: { byStore: [], probablyNeed: probablyNeed.map((i) => ({ item: i, qty: 2, days_left: daysLeft })), ranOut: [], bag: [] }
     })),
     search: () => [],
     ops,
@@ -73,6 +73,14 @@ describe('Shop page', () => {
     const add = page.findAll('button').find((b) => b.attributes('aria-label') === 'Add 2 Milk to shopping list')!;
     await add.trigger('click');
     expect(ops.addToShopping).toHaveBeenCalledWith('Milk', 2);
+  });
+
+  it('says when a recurring item is due', async () => {
+    const { page } = await renderPage([item('Contact lenses')], 3);
+    const trigger = page.findAll('button[aria-controls]').find((b) => b.text().startsWith('Probably need'))!;
+    await trigger.trigger('click');
+    expect(page.text()).toContain('Due soon');
+    expect(page.text()).toContain('In 3 days');
   });
 
   it('hides the section when there are no suggestions', async () => {

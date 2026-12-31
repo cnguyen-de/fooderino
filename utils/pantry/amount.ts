@@ -68,3 +68,8 @@ export function snapUse(requested: number, amount: number, unit: Unit): number {
 export function oneUse(amount: number, unit: Unit): number {
   return snapUse(amount > 0 && amount < 1 ? amount : 1, amount, unit);
 }
+
+/** What one trip buys: the item's usual amount, or one when that is zero. */
+export function defaultQty(item: { default_amount: number }): number {
+  return item.default_amount > 0 ? item.default_amount : 1;
+}
