@@ -37,7 +37,7 @@ function item(id: string, over: Partial<Item> = {}): Item {
     tags: [],
     unit: 'count',
     default_amount: 1,
-    shelf_life_days: null, season: null, recurrence: null,
+    shelf_life_days: null, season: null, recurrence: null, staple: false,
     amount: 1,
     to_buy: 0,
     best_before: null,
@@ -242,6 +242,7 @@ describe('buildPantryView: lookups', () => {
         'recurrence',
         'season',
         'shelf_life_days',
+        'staple',
         'tags',
         'to_buy',
         'unit'

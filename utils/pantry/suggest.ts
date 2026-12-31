@@ -160,8 +160,8 @@ export function suggest({
         continue;
       }
     }
-    // A recurring item goes by its date, not by how often it was bought.
-    const cadence = recurrence ? null : cadenceOf(h, rules);
+    // A recurring item goes by its date and a staple by whether it is at home, not by how often it was bought.
+    const cadence = recurrence || item.staple ? null : cadenceOf(h, rules);
     if (h && cadence) {
       const due = daysBetween(cadence.last, today) >= Math.ceil(rules.dueFraction * cadence.gap);
       const snoozed =

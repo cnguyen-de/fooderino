@@ -229,7 +229,7 @@ describe('Dexie v4 upgrade', () => {
     await db.open();
 
     expect(await db.edits.where('store').equals('items').toArray()).toEqual([
-      { ...sheet, store: 'items', season: null, recurrence: null }
+      { ...sheet, store: 'items', season: null, recurrence: null, staple: false }
     ]);
     db.close();
   });
@@ -239,7 +239,7 @@ describe('Dexie v4 upgrade', () => {
     names.push(name);
     const db = openFooderinoDb(name);
     await db.open();
-    expect(db.verno).toBe(8);
+    expect(db.verno).toBe(9);
     expect(await db.commands.count()).toBe(0);
     db.close();
   });
@@ -265,8 +265,8 @@ describe('Dexie v5 upgrade', () => {
     const db = openFooderinoDb(name);
     await db.open();
 
-    expect(await db.table('items').get(row.id)).toEqual({ ...row, season: null, recurrence: null });
-    expect(await db.table('edits').get(sheet.id)).toEqual({ ...sheet, season: null, recurrence: null });
+    expect(await db.table('items').get(row.id)).toEqual({ ...row, season: null, recurrence: null, staple: false });
+    expect(await db.table('edits').get(sheet.id)).toEqual({ ...sheet, season: null, recurrence: null, staple: false });
     expect(await db.table('edits').get(recipe.id)).toEqual(recipe);
     db.close();
   });
@@ -367,8 +367,8 @@ describe('convertPendingOps', () => {
   });
 });
 
-describe('Dexie v8 upgrade', () => {
-  it('pulls every item again, so a recurrence another phone set before the update arrives', async () => {
+describe('Dexie v8 and v9 upgrades', () => {
+  it('pulls every item again, so a recurrence or staple another phone set before the update arrives', async () => {
     const name = `upgrade-v8-${crypto.randomUUID()}`;
     names.push(name);
     const v7 = openV3(name);
@@ -388,15 +388,15 @@ describe('Dexie v8 upgrade', () => {
     v7.close();
     const recurrence = { start: '2027-01-31' as LocalDate, every: 1, unit: 'month' as const };
     const server = new FakeServer();
-    server.items.set(lenses.id, { ...lenses, recurrence });
+    server.items.set(lenses.id, { ...lenses, recurrence, staple: true });
 
     const db = openFooderinoDb(name);
     await db.open();
-    expect(await db.items.get(lenses.id)).toMatchObject({ recurrence: null });
+    expect(await db.items.get(lenses.id)).toMatchObject({ recurrence: null, staple: false });
     expect((await getSyncState(db)).cursors).toEqual({ recipes: 2 });
     await createSyncEngine({ db, transport: server.transport('me') }).sync('full');
 
-    expect(await db.items.get(lenses.id)).toMatchObject({ recurrence });
+    expect(await db.items.get(lenses.id)).toMatchObject({ recurrence, staple: true });
     db.close();
   });
 });

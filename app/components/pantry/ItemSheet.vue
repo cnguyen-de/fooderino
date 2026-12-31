@@ -14,6 +14,7 @@ import { toast } from 'vue-sonner';
 import {
   CalendarClock,
   ChevronRight,
+  CircleCheck,
   History,
   MapPin,
   Merge,
@@ -46,7 +47,8 @@ const newItem = (name = ''): ItemMetadata => ({
   default_amount: 1,
   shelf_life_days: null,
   season: null,
-  recurrence: null
+  recurrence: null,
+  staple: false
 });
 const draft = ref(newItem());
 const amount = ref('');
@@ -88,6 +90,21 @@ const dirty = computed(
 const step = computed(() =>
   draft.value.unit === 'gram' ? (draft.value.default_amount > 1 ? draft.value.default_amount : 100) : 1
 );
+const has = (field: 'amount' | 'to_buy', text: string) => (read(field, text) ?? 0) > 0;
+/** Its amounts are hidden from then on, so text that cannot be read goes back to what it was. */
+function setStaple(on: boolean) {
+  draft.value.staple = on;
+  if (!on) return;
+  const { text } = loaded.value;
+  if (read('amount', amount.value) === null) amount.value = text.amount;
+  if (read('to_buy', toBuy.value) === null) toBuy.value = text.to_buy;
+  if (read('default_amount', defaultAmount.value) === null) defaultAmount.value = text.default_amount;
+}
+/** A staple that is gone goes on the list, and one that is back comes off it. Both can still be changed. */
+function setAtHome(on: boolean) {
+  amount.value = !on ? '0' : loaded.value.amount > 0 ? loaded.value.text.amount : '1';
+  if (on === has('to_buy', toBuy.value)) toBuy.value = on ? '0' : '1';
+}
 const tagNames = (kind: TagKind) => tagOptions.value.filter((t) => t.kind === kind).map((t) => t.name);
 const chosen = (kind: TagKind) =>
   draft.value.tags
@@ -181,7 +198,8 @@ watch([() => props.id, () => props.creating], ([id, creating]) => {
         default_amount: item.default_amount,
         shelf_life_days: item.shelf_life_days,
         season: item.season,
-        recurrence: item.recurrence
+        recurrence: item.recurrence,
+        staple: item.staple
       }
     : newItem(props.initialName?.trim());
   const unit = draft.value.unit;
@@ -340,7 +358,8 @@ async function remove() {
             type="button"
             :aria-label="`Add ${draft.name} to the shopping list`"
             title="Add to list"
-            class="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary active:bg-primary/20"
+            :disabled="draft.staple && has('to_buy', toBuy)"
+            class="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary active:bg-primary/20 disabled:opacity-40"
             @click="list">
             <ShoppingCart class="size-4" aria-hidden="true" />
           </button>
@@ -355,7 +374,21 @@ async function remove() {
         <div
           class="min-h-0 space-y-3 overflow-y-auto px-4"
           :class="creating || dirty ? 'pb-4' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]'">
-          <div class="grid grid-cols-2 gap-2">
+          <div v-if="draft.staple" class="grid grid-cols-2 gap-2">
+            <label class="flex h-14 min-w-0 items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 text-sm font-medium"
+              >At home<Switch
+                aria-label="At home"
+                :checked="has('amount', amount)"
+                @update:checked="setAtHome($event)" /></label
+            ><label
+              class="flex h-14 min-w-0 items-center justify-between gap-2 rounded-xl bg-muted/50 px-3 text-sm font-medium"
+              >To buy<Switch
+                aria-label="To buy"
+                :checked="has('to_buy', toBuy)"
+                @update:checked="toBuy = $event ? '1' : '0'"
+            /></label>
+          </div>
+          <div v-else class="grid grid-cols-2 gap-2">
             <AmountStepper
               v-model="amount"
               label="At home"
@@ -373,6 +406,12 @@ async function remove() {
           </div>
           <p v-if="unreadable" role="alert" class="text-xs text-destructive">Enter amounts like 2, 0.5 or 1/3.</p>
           <div class="divide-y rounded-xl border">
+            <label class="flex h-11 items-center gap-2.5 px-3 text-sm">
+              <CircleCheck class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span class="shrink-0 font-medium">Staple</span>
+              <span class="min-w-0 flex-1 truncate text-right text-muted-foreground">Without an amount</span>
+              <Switch aria-label="Staple" :checked="draft.staple" @update:checked="setStaple($event)" />
+            </label>
             <DetailRow
               :icon="CalendarClock"
               label="Best before"
@@ -438,7 +477,7 @@ async function remove() {
               @update:open="showSection('more', $event)">
               <div class="space-y-4">
                 <div class="grid grid-cols-2 gap-3">
-                  <label class="min-w-0 space-y-1 text-xs font-medium"
+                  <label v-if="!draft.staple" class="min-w-0 space-y-1 text-xs font-medium"
                     >Usual amount to buy<Input
                       v-model="defaultAmount"
                       aria-label="Default amount"

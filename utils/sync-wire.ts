@@ -199,6 +199,7 @@ export function parseItem(raw: unknown): ItemRow {
     shelf_life_days: optNum(r.shelf_life_days, 'item.shelf_life_days'),
     season: optSeason(r.season, 'item.season'),
     recurrence: optRecurrence(r.recurrence, 'item.recurrence'),
+    staple: r.staple !== undefined && bool(r.staple, 'item.staple'),
     amount: num(r.amount, 'item.amount'),
     to_buy: num(r.to_buy, 'item.to_buy'),
     best_before: optDate(r.best_before, 'item.best_before'),

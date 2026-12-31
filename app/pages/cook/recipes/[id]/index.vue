@@ -11,7 +11,7 @@ import {
 } from 'radix-vue';
 import type { IngredientStatus } from '~~/utils/cook';
 import type { RecipeId } from '~~/types/cook';
-import { formatAmount } from '~~/utils/pantry';
+import { atHomeText, formatAmount } from '~~/utils/pantry';
 import { eatenText } from '~/utils/cook-format';
 const route = useRoute();
 const router = useRouter();
@@ -25,8 +25,7 @@ const busy = ref(false);
 function statusText(s: IngredientStatus): string {
   if (s.match.kind === 'none') return 'Not tracked';
   if (s.match.kind === 'several') return `${s.match.choices.length} matching items`;
-  const item = s.match.item;
-  return item.amount > 0 ? `${formatAmount(item.amount, item.unit)} at home` : 'None at home';
+  return atHomeText(s.match.item);
 }
 const STOCK_CLASS = {
   enough: 'bg-emerald-500',

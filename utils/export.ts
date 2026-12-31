@@ -22,6 +22,7 @@ export interface ExportedItem {
   shelf_life_days: number | null;
   season: Season | null;
   recurrence: Recurrence | null;
+  staple: boolean;
   amount: number;
   to_buy: number;
   best_before: LocalDate | null;
@@ -65,6 +66,7 @@ export function buildExportPayload(input: {
       shelf_life_days: i.shelf_life_days,
       season: i.season,
       recurrence: i.recurrence,
+      staple: i.staple,
       amount: i.amount,
       to_buy: i.to_buy,
       best_before: i.best_before
@@ -140,6 +142,7 @@ function draftV2(raw: Json): ItemDraft | null {
     shelf_life_days: typeof days === 'number' && Number.isInteger(days) && days >= 0 ? days : null,
     season: isSeason(raw.season) ? { from: raw.season.from, to: raw.season.to } : null,
     recurrence: isRecurrence(raw.recurrence) ? raw.recurrence : null,
+    staple: raw.staple === true,
     amount: count(raw.amount),
     to_buy: count(raw.to_buy),
     best_before: isLocalDate(raw.best_before) ? raw.best_before : null

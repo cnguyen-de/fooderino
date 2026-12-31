@@ -1,5 +1,6 @@
 -- Recurring items. Apply after seasons.sql, and again whenever seasons.sql is applied again: both define
--- private.bring_items, and this version is the one that knows the recurrence column. Safe to run again.
+-- private.bring_items, and this version is the one that knows the recurrence column. staples.sql defines it once
+-- more, so apply that after this. Safe to run again.
 --
 -- A recurrence is LWW metadata like a season, written by the client's items sheet. The client also does the
 -- work on each date, with commands whose ids it derives from the item and the date, so apply_commands runs

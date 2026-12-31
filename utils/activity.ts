@@ -55,8 +55,12 @@ export function buildActivity(input: {
     let detail = '';
     let home: ActivityEntry['home'];
     const unit = item?.unit ?? 'count';
-    if (event?.kind === 'purchase') description = `Bought ${qty(event.qty)}`;
-    if (event?.kind === 'consume' || event?.kind === 'waste') {
+    // A staple is at home or not; how much of it moved means nothing.
+    const atHome = (n: number) => (n > 0 ? 'At home' : 'Not at home');
+    if (event?.kind === 'purchase') description = item?.staple ? 'Bought' : `Bought ${qty(event.qty)}`;
+    if ((event?.kind === 'consume' || event?.kind === 'waste') && item?.staple && event.after === 0) {
+      description = event.kind === 'waste' ? 'Binned' : 'Used up';
+    } else if (event?.kind === 'consume' || event?.kind === 'waste') {
       description = `${event.kind === 'waste' ? 'Binned' : 'Used'} ${qty(event.qty)}`;
       detail = `${qty(event.after + event.qty)} → ${qty(event.after)} at home`;
       if (event.kind === 'consume') home = { before: event.after + event.qty, after: event.after, unit };
@@ -65,13 +69,23 @@ export function buildActivity(input: {
       description = kind === 'undo' || event.reverses ? 'Undid change' : 'Adjusted stock';
       const changes: string[] = [];
       if (event.before.amount !== event.after.amount)
-        changes.push(`${qty(event.before.amount)} → ${qty(event.after.amount)} at home`);
+        changes.push(
+          item?.staple
+            ? atHome(event.after.amount)
+            : `${qty(event.before.amount)} → ${qty(event.after.amount)} at home`
+        );
       if (event.before.to_buy !== event.after.to_buy)
-        changes.push(`${qty(event.before.to_buy)} → ${qty(event.after.to_buy)} to buy`);
+        changes.push(
+          item?.staple
+            ? event.after.to_buy > 0
+              ? 'On the list'
+              : 'Off the list'
+            : `${qty(event.before.to_buy)} → ${qty(event.after.to_buy)} to buy`
+        );
       if (event.before.best_before !== event.after.best_before)
         changes.push(`Best before: ${event.after.best_before ?? 'cleared'}`);
       detail = changes.join(' · ');
-      if (description === 'Adjusted stock' && changes.length === 1 && event.before.amount !== event.after.amount)
+      if (!item?.staple && description === 'Adjusted stock' && changes.length === 1 && event.before.amount !== event.after.amount)
         home = { before: event.before.amount, after: event.after.amount, unit };
     }
     if (event?.kind === 'dismiss') description = 'Skipped suggestion';

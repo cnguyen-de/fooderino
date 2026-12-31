@@ -82,7 +82,7 @@ async function unpack() {
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium" :title="line.item.name"
                   >{{ line.item.name
-                  }}<span class="font-normal tabular-nums text-muted-foreground">
+                  }}<span v-if="!line.item.staple" class="font-normal tabular-nums text-muted-foreground">
                     ×{{ formatAmount(line.qty, line.item.unit) }}</span
                   ></span
                 >

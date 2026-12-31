@@ -8,7 +8,7 @@ import type { ItemId, PantryItem } from '~~/types/pantry';
 import { ChevronDown, House, Leaf, PackageOpen, Plus, Repeat, X } from 'lucide-vue-next';
 import { toast } from 'vue-sonner';
 import { inSeasonOn } from '~~/utils/seasons';
-import { daysLeftText, formatAmount } from '~~/utils/pantry';
+import { atHomeText, daysLeftText, formatAmount } from '~~/utils/pantry';
 /** Whether this is the tab the household is on. The other tabs stay loaded beside it. */
 const props = defineProps<{ active: boolean }>();
 const { view, search, ops, historyComplete, today } = usePantry();
@@ -160,7 +160,9 @@ async function create() {
           class="flex h-9 min-w-0 flex-1 items-center gap-2 text-left"
           @click="selected = line.item.id">
           <span class="min-w-0 flex-1 truncate">{{ line.item.name }}</span
-          ><span class="shrink-0 pr-1.5 tabular-nums">{{ formatAmount(line.qty, line.item.unit) }}</span>
+          ><span v-if="!line.item.staple" class="shrink-0 pr-1.5 tabular-nums">{{
+            formatAmount(line.qty, line.item.unit)
+          }}</span>
         </button>
       </div>
       <Button class="h-11 w-full gap-2 rounded-xl text-base" @click="unpack = true"
@@ -214,11 +216,11 @@ async function create() {
             <span
               v-if="item.amount > 0"
               class="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground"
-              :title="`${formatAmount(item.amount, item.unit)} at home`"
-              ><House class="size-3" aria-hidden="true" /><span class="sr-only">At home: </span
-              >{{ formatAmount(item.amount, item.unit) }}</span
+              :title="atHomeText(item)"
+              ><House class="size-3" aria-hidden="true" /><span class="sr-only">At home</span
+              ><template v-if="!item.staple">{{ formatAmount(item.amount, item.unit) }}</template></span
             >
-            <span v-if="qty" class="shrink-0 text-[11px] tabular-nums text-muted-foreground"
+            <span v-if="qty && !item.staple" class="shrink-0 text-[11px] tabular-nums text-muted-foreground"
               ><span class="sr-only">Suggested: </span>×{{ formatAmount(qty, item.unit) }}</span
             >
           </button>
@@ -226,7 +228,7 @@ async function create() {
             variant="ghost"
             size="icon"
             class="size-9 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
-            :aria-label="`Add ${qty ? `${formatAmount(qty, item.unit)} ` : ''}${item.name} to shopping list`"
+            :aria-label="`Add ${qty && !item.staple ? `${formatAmount(qty, item.unit)} ` : ''}${item.name} to shopping list`"
             @click="perform(() => ops.addToShopping(item.id, qty), `Listed ${item.name}`)"
             ><Plus class="size-4" aria-hidden="true"
           /></Button></div></CollapsibleContent

@@ -60,6 +60,7 @@ export interface ItemDraft {
   shelf_life_days?: number | null;
   season?: Season | null;
   recurrence?: Recurrence | null;
+  staple?: boolean;
   amount?: number;
   to_buy?: number;
   best_before?: LocalDate | null;
@@ -90,15 +91,18 @@ export interface PantryOps {
   createItem(draft: ItemDraft): Promise<ItemId | null>;
   /** Throws a RangeError when the metadata is invalid, such as a blank name; the edit sheet validates first. */
   editItem(id: ItemId, edit: ItemEdit): Promise<UndoHandle | null>;
-  /** Adds to what is at home now, so quick repeated taps each count. */
+  /** Adds to what is at home now, so quick repeated taps each count. A staple is then at home and off the list. */
   addStock(id: ItemId, qty: number): Promise<UndoHandle | null>;
-  /** Defaults to 1, or to what is left when that is less. A use within a sliver of what is left takes all of it. */
+  /**
+   * Defaults to 1, or to what is left when that is less. A use within a sliver of what is left takes all of it.
+   * A staple is always used up, and goes on the shopping list unless it is there or in the bag already.
+   */
   useUp(id: ItemId, qty?: number): Promise<UndoHandle | null>;
-  /** Uses several ingredients together, checking their combined quantities before queueing any change. */
+  /** Uses several ingredients together, checking their combined quantities before queueing any change. Staples stay at home. */
   useItems(lines: readonly { id: ItemId; qty: number }[]): Promise<UndoHandle | null>;
   /** Like `useUp`, logged as waste. */
   bin(id: ItemId, qty?: number): Promise<UndoHandle | null>;
-  /** Sets the listed amount to `qty`. Without one, adds the item's default quantity to the list. */
+  /** Sets the listed amount to `qty`. Without one, adds the item's default quantity to the list. A staple is listed once. */
   addToShopping(id: ItemId, qty?: number): Promise<UndoHandle | null>;
   /** Moves `qty` (default: the listed amount, else the default amount) into the bag. */
   tick(id: ItemId, qty?: number): Promise<UndoHandle | null>;
@@ -130,7 +134,17 @@ export interface PantryOpsOptions {
 }
 
 const UNDOABLE: ReadonlySet<CommandKind> = new Set(['use', 'want', 'set', 'tick', 'unpack']);
-const META_KEYS = ['name', 'aliases', 'tags', 'unit', 'default_amount', 'shelf_life_days', 'season', 'recurrence'] as const;
+const META_KEYS = [
+  'name',
+  'aliases',
+  'tags',
+  'unit',
+  'default_amount',
+  'shelf_life_days',
+  'season',
+  'recurrence',
+  'staple'
+] as const;
 
 /** Everything one gesture reads: the projected state, and the stamps a sheet edit has to beat. */
 interface Ctx {
@@ -151,7 +165,7 @@ interface Plan {
 
 function sheetOf(item: Item): ItemSheet {
   const { id, household_id, name, aliases, tags, unit, default_amount, shelf_life_days, season, recurrence } = item;
-  const { deleted_at } = item;
+  const { staple, deleted_at } = item;
   return {
     id,
     household_id,
@@ -163,6 +177,7 @@ function sheetOf(item: Item): ItemSheet {
     shelf_life_days,
     season,
     recurrence,
+    staple,
     deleted_at
   };
 }
@@ -317,11 +332,21 @@ export function createPantryOps({
       return c ? { commands: [c] } : null;
     });
 
+  function useStaple(ctx: Ctx, item: Item, waste: boolean): Plan | null {
+    if (item.amount <= 0) return null;
+    const bagged = [...ctx.state.bag.values()].some((b) => b.state === 'open' && live(ctx, b.item_id)?.id === item.id);
+    const commands: Command[] = [{ ...base(ctx, item.id), kind: 'use', qty: item.amount, waste }];
+    if (item.to_buy === 0 && !bagged) commands.push({ ...base(ctx, item.id), kind: 'want', qty: 1 });
+    return { commands };
+  }
+
   const use = (waste: boolean) => (id: ItemId, qty?: number) =>
-    one((ctx) => {
+    run((ctx) => {
       const item = live(ctx, id);
+      if (item?.staple) return useStaple(ctx, item, waste);
       const step = qty ?? (item ? oneUse(item.amount, item.unit) : 1);
-      return { ...base(ctx, id), kind: 'use', qty: item ? snapUse(step, item.amount, item.unit) : step, waste };
+      const taken = item ? snapUse(step, item.amount, item.unit) : step;
+      return { commands: [{ ...base(ctx, id), kind: 'use', qty: taken, waste }] };
     });
 
   return {
@@ -342,8 +367,8 @@ export function createPantryOps({
           shelf_life_days: draft.shelf_life_days ?? null
         };
         const commands: Command[] = [{ ...base(ctx, id), kind: 'create', item, start }];
-        const { season, recurrence } = draft;
-        if (!season && !recurrence) return { commands };
+        const { season, recurrence, staple = false } = draft;
+        if (!season && !recurrence && !staple) return { commands };
         if (season && !isSeason(season)) throw new RangeError(`Invalid season for ${name}`);
         if (recurrence && !isRecurrence(recurrence)) throw new RangeError(`Invalid recurring date for ${name}`);
         const sheet: ItemSheet = {
@@ -352,6 +377,7 @@ export function createPantryOps({
           ...item,
           season: season ? plainSeason(season) : null,
           recurrence: recurrence ? futureRecurrence(recurrence, localDateOf(ctx.at)) : null,
+          staple,
           deleted_at: null
         };
         // The create lands stamped `at`; a sheet stamped the same would count as already settled and be dropped.
@@ -394,9 +420,15 @@ export function createPantryOps({
     },
 
     addStock: (id, qty) =>
-      one((ctx) => {
+      run((ctx) => {
         const item = live(ctx, id);
-        return item ? { ...base(ctx, item.id), kind: 'set', amount: item.amount + qty } : null;
+        if (!item) return null;
+        if (!item.staple) return { commands: [{ ...base(ctx, item.id), kind: 'set', amount: item.amount + qty }] };
+        if (item.amount > 0) return null;
+        // Its old date belonged to what was used up.
+        const commands: Command[] = [{ ...base(ctx, item.id), kind: 'set', amount: 1, best_before: null }];
+        if (item.to_buy > 0) commands.push({ ...base(ctx, item.id), kind: 'want', qty: 0 });
+        return { commands };
       }),
 
     useUp: use(false),
@@ -410,12 +442,13 @@ export function createPantryOps({
           if (!item) throw new Error('An ingredient is no longer available. Reopen the recipe and try again.');
           totals.set(item.id, (totals.get(item.id) ?? 0) + line.qty);
         }
-        const commands = [...totals].map(([id, total]): Command => {
+        const commands = [...totals].flatMap(([id, total]): Command[] => {
           const item = live(ctx, id)!;
+          if (item.staple) return [];
           const qty = snapUse(total, item.amount, item.unit);
           if (qty > item.amount)
             throw new RangeError(`Not enough ${item.name} at home. Adjust the quantity or skip it.`);
-          return { ...base(ctx, id), kind: 'use', qty, waste: false };
+          return [{ ...base(ctx, id), kind: 'use', qty, waste: false }];
         });
         return { commands };
       }),
@@ -426,7 +459,7 @@ export function createPantryOps({
       one((ctx) => {
         const item = live(ctx, id);
         if (!item) return { ...base(ctx, id), kind: 'want', qty: qty ?? 1 };
-        const target = qty ?? item.to_buy + defaultQty(item);
+        const target = item.staple ? Math.max(item.to_buy, 1) : (qty ?? item.to_buy + defaultQty(item));
         return target === item.to_buy ? null : { ...base(ctx, item.id), kind: 'want', qty: target };
       }),
 

@@ -44,6 +44,7 @@ const RANK: Record<StockLevel, number> = { enough: 0, short: 1, out: 2, untracke
 function levelOf(ingredient: Ingredient, item: PantryItem): StockLevel {
   if (item.amount <= 0) return 'out';
   const qty = ingredient.qty;
+  if (item.staple) return 'enough';
   return qty && qty.unit === item.unit && snapUse(qty.amount, item.amount, item.unit) > item.amount
     ? 'short'
     : 'enough';
@@ -69,8 +70,8 @@ export interface CookLine {
 function lineFor(status: IngredientStatus, item: PantryItem | undefined): CookLine {
   if (!item) return { status, item_id: null, qty: '1', include: false };
   const qty = status.ingredient.qty;
-  // A recipe saves a zero or blank amount as no amount: used, but too little to deduct.
-  const wanted = !qty ? 0 : qty.unit === item.unit ? qty.amount : 1;
+  // A recipe saves a zero or blank amount as no amount: used, but too little to deduct. A staple is never deducted.
+  const wanted = !qty || item.staple ? 0 : qty.unit === item.unit ? qty.amount : 1;
   const inStock = item.amount > 0;
   return {
     status,
@@ -149,6 +150,9 @@ export function checkIngredient(
 ): IngredientCheck {
   const name = tidy(draft.name);
   if (!name) return { ok: false, problem: 'Pick an item or type a name.' };
+  const item = draft.item_id ? lookup.byId(draft.item_id) : undefined;
+  // Nobody counts a staple, so whatever amount is left in the form does not matter.
+  if (item?.staple) return { ok: true, ingredient: { name, item_id: item.id, qty: null }, use: null };
   const amount = draft.amount.trim() ? parseAmount(draft.amount) : 0;
   if (amount === null) return { ok: false, problem: 'Enter an amount like 2, 0.5 or 1/3, or leave it blank.' };
   if (!draft.item_id) {
@@ -158,7 +162,6 @@ export function checkIngredient(
       use: null
     };
   }
-  const item = lookup.byId(draft.item_id);
   if (!item) return { ok: false, problem: `${name} is no longer at home. Pick it again or type a name.` };
   const taken = takenBy(changing);
   const back = taken?.unit === item.unit ? taken.amount : 0;

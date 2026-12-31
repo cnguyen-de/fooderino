@@ -16,14 +16,17 @@ const salt: PantryItem = {
   unit: 'count',
   default_amount: 1,
   shelf_life_days: null,
-  season: null, recurrence: null,
+  season: null, recurrence: null, staple: false,
   amount: 1,
   to_buy: 0,
   best_before: null
 };
 const cream: PantryItem = { ...salt, id: 'cream' as ItemId, name: 'Cream', amount: 0.333334, to_buy: 0.5 };
 
-function renderSheet(props: { id: ItemId | null; creating?: boolean; initialName?: string }) {
+function renderSheet(
+  props: { id: ItemId | null; creating?: boolean; initialName?: string },
+  stubs: Record<string, object> = {}
+) {
   const ops = {
     createItem: vi.fn(async () => 'new' as ItemId),
     editItem: vi.fn(async () => ({ commands: [], sheet: null })),
@@ -60,7 +63,9 @@ function renderSheet(props: { id: ItemId | null; creating?: boolean; initialName
         },
         NuxtLink: passthrough,
         TagCombobox: true,
-        AlertDialogRoot: true
+        AlertDialogRoot: true,
+        Switch: true,
+        ...stubs
       }
     }
   });
@@ -292,5 +297,43 @@ describe('item editor recurring date', () => {
     await sheet.get('form').trigger('submit');
     await flushPromises();
     expect(ops.editItem).toHaveBeenLastCalledWith(salt.id, expect.objectContaining({ recurrence: null }));
+  });
+});
+
+describe('item editor staple', () => {
+  const Switch = {
+    props: ['checked'],
+    emits: ['update:checked'],
+    template: '<button type="button" role="switch" @click="$emit(\'update:checked\', !checked)" />'
+  };
+  const toggle = (sheet: ReturnType<typeof mount>, label: string) =>
+    sheet.get(`[role="switch"][aria-label="${label}"]`).trigger('click');
+
+  it('swaps the amounts for at home and to buy, and lists it when it is gone', async () => {
+    const { sheet, ops, open } = renderSheet({ id: salt.id }, { Switch });
+    await open();
+    await field(sheet, 'Amount at home').setValue('abc');
+    await toggle(sheet, 'Staple');
+    expect(sheet.find('input[aria-label="Amount at home"]').exists()).toBe(false);
+    expect(sheet.find('input[aria-label="Default amount"]').exists()).toBe(false);
+
+    await toggle(sheet, 'At home');
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    expect(ops.editItem).toHaveBeenCalledWith(salt.id, expect.objectContaining({ staple: true, amount: 0, to_buy: 1 }));
+  });
+
+  it('leaves the stock alone when only the switch changed', async () => {
+    const { sheet, ops, open } = renderSheet({ id: salt.id }, { Switch });
+    await open();
+    await toggle(sheet, 'Staple');
+    await toggle(sheet, 'At home');
+    await toggle(sheet, 'At home');
+    await sheet.get('form').trigger('submit');
+    await flushPromises();
+    const saved = (ops.editItem.mock.calls as unknown[][])[0]![1];
+    expect(saved).toMatchObject({ staple: true });
+    expect(saved).not.toHaveProperty('amount');
+    expect(saved).not.toHaveProperty('to_buy');
   });
 });

@@ -27,7 +27,7 @@ export interface PantryViewInput {
 const MOST_USED_LIMIT = 10;
 
 function toPantryItem(item: Item): PantryItem {
-  const { id, name, aliases, tags, unit, default_amount, shelf_life_days, season, recurrence } = item;
+  const { id, name, aliases, tags, unit, default_amount, shelf_life_days, season, recurrence, staple } = item;
   const { amount, to_buy, best_before } = item;
   return {
     id,
@@ -39,6 +39,7 @@ function toPantryItem(item: Item): PantryItem {
     shelf_life_days,
     season,
     recurrence,
+    staple,
     amount,
     to_buy,
     best_before

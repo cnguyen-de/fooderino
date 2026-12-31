@@ -116,6 +116,21 @@ async function upgradeToV8(tx: Transaction): Promise<void> {
     });
 }
 
+/** Items stored before staples existed are none, and are pulled again as in v8. */
+async function upgradeToV9(tx: Transaction): Promise<void> {
+  const noStaple = (row: { staple?: unknown }) => {
+    row.staple ??= false;
+  };
+  await tx.table('items').toCollection().modify(noStaple);
+  await tx.table('edits').where('store').equals('items').modify(noStaple);
+  await tx
+    .table('syncState')
+    .toCollection()
+    .modify((state: SyncStateRow) => {
+      delete state.cursors.items;
+    });
+}
+
 export function openFooderinoDb(name = 'FooderinoDB'): FooderinoDb {
   const db = new Dexie(name) as FooderinoDb;
 
@@ -161,6 +176,8 @@ export function openFooderinoDb(name = 'FooderinoDB'): FooderinoDb {
   db.version(7).stores({}).upgrade(upgradeToV7);
 
   db.version(8).stores({}).upgrade(upgradeToV8);
+
+  db.version(9).stores({}).upgrade(upgradeToV9);
 
   return db;
 }

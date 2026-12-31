@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies the v2 schema, cook.sql, seasons.sql, meal-ingredients.sql, whole-meal.sql and recurring.sql (each twice, as
+# Applies the v2 schema, cook.sql, seasons.sql, meal-ingredients.sql, whole-meal.sql, recurring.sql and staples.sql (each twice, as
 # they must be safe to rerun), backfill and verify to a throwaway Postgres 16 in Docker, then runs every supabase/tests/*.test.sql against it.
 # Usage: bash supabase/tests/run.sh [name-filter]. KEEP=1 leaves the container up.
 set -euo pipefail
@@ -57,6 +57,8 @@ step "whole-meal.sql" supabase/whole-meal.sql
 step "whole-meal.sql again" supabase/whole-meal.sql
 step "recurring.sql" supabase/recurring.sql
 step "recurring.sql again" supabase/recurring.sql
+step "staples.sql" supabase/staples.sql
+step "staples.sql again" supabase/staples.sql
 step "backfill-v2.sql" supabase/backfill-v2.sql
 step "verify-v2.sql" supabase/verify-v2.sql
 step "test helpers" supabase/tests/helpers.sql

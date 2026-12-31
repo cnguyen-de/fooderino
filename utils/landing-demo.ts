@@ -35,6 +35,7 @@ const item = (name: string, amount: number, to_buy = 0, unit: Unit = 'count'): P
   shelf_life_days: null,
   season: null,
   recurrence: null,
+  staple: false,
   amount,
   to_buy,
   best_before: null

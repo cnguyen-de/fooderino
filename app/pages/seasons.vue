@@ -71,8 +71,9 @@ const status = ({ amount, to_buy }: PantryItem) =>
               <Button
                 variant="ghost"
                 size="icon"
-                class="relative size-9 shrink-0 hover:bg-primary/10 hover:text-primary"
+                class="relative size-9 shrink-0 hover:bg-primary/10 hover:text-primary disabled:opacity-100"
                 :class="row.item.amount <= 0 || row.item.to_buy > 0 ? 'text-primary' : 'text-muted-foreground'"
+                :disabled="row.item.staple && row.item.to_buy > 0"
                 :aria-label="`Add ${row.item.name} to the shopping list${row.item.to_buy > 0 ? ', already listed' : ''}`"
                 @click="act(() => ops.addToShopping(row.item.id), `Listed ${row.item.name}`)"
                 ><ShoppingCart class="size-4" aria-hidden="true" /><span

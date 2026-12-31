@@ -5,7 +5,7 @@ import FractionChips from '~/components/cook/FractionChips.vue';
 import type { IngredientDraft, MealIngredient } from '~/composables/useCook';
 import type { LocalDate, PantryItem } from '~~/types/pantry';
 import { takenBy } from '~~/utils/cook';
-import { amountField, formatAmount, parseAmount } from '~~/utils/pantry';
+import { amountField, atHomeText, formatAmount, parseAmount } from '~~/utils/pantry';
 const props = defineProps<{ date: LocalDate; title: string; entry?: MealIngredient }>();
 const open = defineModel<boolean>('open', { required: true });
 const cook = useCook();
@@ -82,6 +82,7 @@ async function confirm() {
                 @pick="pick"
                 @typed="draft.item_id = null" />
               <Input
+                v-if="!item?.staple"
                 v-model="draft.amount"
                 type="text"
                 inputmode="decimal"
@@ -91,11 +92,11 @@ async function confirm() {
                 :aria-invalid="unreadable"
                 class="h-9 w-16 shrink-0 rounded-lg bg-background px-2 text-base tabular-nums aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-destructive"
                 @focus="chips = true" />
-              <span v-if="item" class="w-10 shrink-0 text-sm text-muted-foreground">{{
+              <span v-if="item && !item.staple" class="w-10 shrink-0 text-sm text-muted-foreground">{{
                 item.unit === 'gram' ? 'g' : 'pcs'
               }}</span>
               <select
-                v-else
+                v-else-if="!item"
                 v-model="draft.unit"
                 aria-label="Unit"
                 class="h-9 shrink-0 rounded-lg border bg-background px-1.5 text-sm">
@@ -104,15 +105,14 @@ async function confirm() {
               </select>
             </div>
             <FractionChips
-              v-if="chips && unit === 'count'"
+              v-if="chips && unit === 'count' && !item?.staple"
               label="Fractions of the amount"
               class="mt-2 justify-end"
               @pick="draft.amount = $event" />
             <p class="mt-1.5 text-xs text-muted-foreground">
               <template v-if="item"
                 >{{ item.name }} ·
-                {{ item.amount > 0 ? `${formatAmount(item.amount, item.unit)} at home` : 'none at home'
-                }}<template v-if="taken">
+                {{ atHomeText(item) }}<template v-if="taken">
                   · {{ formatAmount(taken.amount, taken.unit) }} taken for this meal</template
                 ></template
               ><template v-else-if="named">Not tracked at home, nothing to take.</template

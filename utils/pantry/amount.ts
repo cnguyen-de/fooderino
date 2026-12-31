@@ -1,4 +1,4 @@
-import type { Unit } from '~~/types/pantry';
+import type { PantryItem, Unit } from '~~/types/pantry';
 
 const FRACTIONS = [
   ['¼', 1 / 4],
@@ -48,6 +48,12 @@ export function formatAmount(amount: number, unit: Unit): string {
   return unit === 'gram' ? `${Math.round(amount)} g` : countText(amount);
 }
 
+/** What is at home, in words: "2 at home", "None at home", or for a staple "At home". */
+export function atHomeText({ amount, unit, staple }: Pick<PantryItem, 'amount' | 'unit' | 'staple'>): string {
+  if (amount <= 0) return 'None at home';
+  return staple ? 'At home' : `${formatAmount(amount, unit)} at home`;
+}
+
 /** The text an amount field starts with. `parseAmount` reads it back. */
 export function amountField(amount: number, unit: Unit): string {
   return unit === 'gram' ? decimalText(amount) : countText(amount);
@@ -69,7 +75,7 @@ export function oneUse(amount: number, unit: Unit): number {
   return snapUse(amount > 0 && amount < 1 ? amount : 1, amount, unit);
 }
 
-/** What one trip buys: the item's usual amount, or one when that is zero. */
-export function defaultQty(item: { default_amount: number }): number {
-  return item.default_amount > 0 ? item.default_amount : 1;
+/** What one trip buys: the item's usual amount, or one when that is zero or the item is a staple. */
+export function defaultQty(item: Pick<PantryItem, 'default_amount' | 'staple'>): number {
+  return item.default_amount > 0 && !item.staple ? item.default_amount : 1;
 }

@@ -40,10 +40,15 @@ export interface ItemMetadata {
   season: Season | null;
   /** On each date the old stock is thrown out and the item goes on the shopping list. Null for other items. */
   recurrence: Recurrence | null;
+  /**
+   * Something always needed but never counted, such as garlic: any `amount` above zero means it is at home.
+   * Using it takes all of it and puts it on the shopping list.
+   */
+  staple: boolean;
 }
 
-/** A `create` command's metadata. A season or recurrence follows as an items sheet, so the server's create needs neither. */
-export type CreateMetadata = Omit<ItemMetadata, 'season' | 'recurrence'>;
+/** A `create` command's metadata. The rest follows as an items sheet, so the server's create does not need it. */
+export type CreateMetadata = Omit<ItemMetadata, 'season' | 'recurrence' | 'staple'>;
 
 /** Server-owned counters. Only commands change them. */
 export interface Stock {

@@ -79,7 +79,8 @@ The three core loops, in priority order:
 
 ### Buy suggestions (Q8, Q8a–Q8d)
 
-- No manual "staple" flag. **History decides.**
+- No manual "staple" flag. **History decides.** (Changed 2026-12-31: an item nobody counts, such as garlic, can be
+  marked a staple. It is at home or not, and goes on the list when used up.)
 - An item has a **cadence** once it has ≥ 3 purchases in the last 6 months. It is **due** when
   days since last purchase ≥ ~80% of its median gap between purchases. It is held back while
   home stock already covers a typical purchase.

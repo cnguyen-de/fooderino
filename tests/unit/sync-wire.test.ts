@@ -10,7 +10,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   unit: 'count',
   default_amount: 1,
   shelf_life_days: null,
-  season: null, recurrence: null,
+  season: null, recurrence: null, staple: false,
   amount: 0,
   to_buy: 0,
   best_before: null,

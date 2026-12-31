@@ -15,6 +15,7 @@ const item = (name: string, amount: number): Item => ({
   shelf_life_days: null,
   season: null,
   recurrence: null,
+  staple: false,
   amount,
   to_buy: 0,
   best_before: null,

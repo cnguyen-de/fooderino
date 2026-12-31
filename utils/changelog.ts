@@ -17,6 +17,10 @@ export const CHANGELOG: readonly Release[] = [
     date: '2026-12-31',
     added: [
       {
+        title: 'Staples',
+        text: 'For things you always need but never count, such as garlic or ginger. Turn on Staple in the item’s details: it is then either at home or not. Tap its check mark when it is used up and it goes on your shopping list.'
+      },
+      {
         title: 'Recurring items',
         text: 'For things you replace on a schedule, such as monthly contact lenses. Pick a date under Recurring in the item’s details: on that day the old one is removed and the item goes on your shopping list. It shows under Probably need a few days before.'
       },

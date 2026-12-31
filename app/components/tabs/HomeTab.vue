@@ -90,10 +90,14 @@ watch(
 );
 const quickPicks = computed(() => pinned.value.flatMap((id) => view.value.byId(id) ?? []));
 function use(item: PantryItem) {
+  if (item.staple) {
+    const coming = item.to_buy > 0 || view.value.shopping.bag.some((line) => line.item.id === item.id);
+    return act(() => ops.useUp(item.id), `${item.name} is used up${coming ? '' : ', added to your list'}`);
+  }
   return act(() => ops.useUp(item.id), `Used ${item.name}`);
 }
 function restock(item: PantryItem) {
-  return act(() => ops.addStock(item.id, 1), `Added one ${item.name}`);
+  return act(() => ops.addStock(item.id, 1), item.staple ? `${item.name} is at home` : `Added one ${item.name}`);
 }
 function list(item: PantryItem) {
   return act(() => ops.addToShopping(item.id), `Listed ${item.name}`);

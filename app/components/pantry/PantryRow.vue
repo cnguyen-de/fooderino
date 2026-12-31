@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { House, Minus, Plus, Repeat, ShoppingCart, Square } from 'lucide-vue-next';
+import { Circle, CircleCheck, House, Minus, Plus, Repeat, ShoppingCart, Square } from 'lucide-vue-next';
 import type { PantryItem } from '~~/types/pantry';
-import { formatAmount, formatRecurrence, oneUse } from '~~/utils/pantry';
+import { atHomeText, formatAmount, formatRecurrence, oneUse } from '~~/utils/pantry';
 const props = defineProps<{
   item: PantryItem;
   /** The alias or tag a search found it by, when that is not its name. */
@@ -15,6 +15,8 @@ const props = defineProps<{
 const atHome = computed(() => formatAmount(props.item.amount, props.item.unit));
 const listed = computed(() => formatAmount(props.item.to_buy, props.item.unit));
 const oneTap = computed(() => formatAmount(oneUse(props.item.amount, props.item.unit), props.item.unit));
+/** A staple is on the list or not, so listing it again would do nothing. */
+const listedStaple = computed(() => props.item.staple && props.item.to_buy > 0);
 defineEmits<{ edit: []; action: []; add: []; list: [] }>();
 </script>
 <template>
@@ -41,18 +43,20 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
       <span
         v-if="adding && item.to_buy > 0"
         class="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-primary"
-        :title="`${listed} on the list`"
-        ><ShoppingCart class="size-3" aria-hidden="true" /><span class="sr-only">On the list: </span>{{ listed }}</span
+        :title="item.staple ? 'On the list' : `${listed} on the list`"
+        ><ShoppingCart class="size-3" aria-hidden="true" /><span class="sr-only">On the list</span
+        ><template v-if="!item.staple">{{ listed }}</template></span
       >
       <span
-        v-if="shop || adding"
+        v-if="(shop || adding) && (!item.staple || item.amount > 0)"
         class="flex shrink-0 items-center gap-1 text-[11px] tabular-nums text-muted-foreground"
-        :title="`${atHome} at home`"
-        ><House class="size-3" aria-hidden="true" /><span class="sr-only">At home: </span>{{ atHome }}</span
+        :title="atHomeText(item)"
+        ><House class="size-3" aria-hidden="true" /><span class="sr-only">At home</span
+        ><template v-if="!item.staple">{{ atHome }}</template></span
       >
     </button>
     <template v-if="shop && !adding">
-      <span class="min-w-8 shrink-0 pr-2 text-right text-sm tabular-nums">{{
+      <span v-if="!item.staple" class="min-w-8 shrink-0 pr-2 text-right text-sm tabular-nums">{{
         formatAmount(qty ?? item.to_buy, item.unit)
       }}</span>
       <button
@@ -68,12 +72,25 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
       variant="ghost"
       size="icon"
       class="size-9 shrink-0 text-primary hover:bg-primary/10 hover:text-primary"
-      :aria-label="`List ${item.name}`"
+      :disabled="listedStaple"
+      :aria-label="listedStaple ? `${item.name} is on the list` : `List ${item.name}`"
       @click="$emit('action')"
       ><Plus class="size-4" aria-hidden="true"
     /></Button>
     <template v-else>
-      <div class="flex shrink-0 items-center">
+      <div v-if="item.staple" class="flex w-24 shrink-0 justify-center">
+        <Button
+          variant="ghost"
+          size="icon"
+          class="size-9 hover:bg-primary/10 hover:text-primary"
+          :class="item.amount > 0 ? 'text-primary' : 'text-muted-foreground'"
+          :aria-label="item.amount > 0 ? `${item.name} is used up` : `${item.name} is at home`"
+          :title="item.amount > 0 ? 'At home. Tap when it is used up' : 'Not at home. Tap when you have it'"
+          @click="item.amount > 0 ? $emit('action') : $emit('add')"
+          ><component :is="item.amount > 0 ? CircleCheck : Circle" class="size-5" aria-hidden="true"
+        /></Button>
+      </div>
+      <div v-else class="flex shrink-0 items-center">
         <Button
           variant="ghost"
           size="icon"
@@ -100,9 +117,14 @@ defineEmits<{ edit: []; action: []; add: []; list: [] }>();
       <Button
         variant="ghost"
         size="icon"
-        class="relative size-9 shrink-0 hover:bg-primary/10 hover:text-primary"
+        class="relative size-9 shrink-0 hover:bg-primary/10 hover:text-primary disabled:opacity-100"
         :class="item.amount <= 0 || item.to_buy > 0 ? 'text-primary' : 'text-muted-foreground'"
-        :aria-label="`Add ${item.name} to the shopping list${item.to_buy > 0 ? `, ${listed} listed` : ''}`"
+        :disabled="listedStaple"
+        :aria-label="
+          listedStaple
+            ? `${item.name} is on the shopping list`
+            : `Add ${item.name} to the shopping list${item.to_buy > 0 ? `, ${listed} listed` : ''}`
+        "
         @click="$emit('list')"
         ><ShoppingCart class="size-4" aria-hidden="true" /><span
           v-if="item.to_buy > 0"

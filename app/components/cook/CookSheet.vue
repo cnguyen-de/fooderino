@@ -3,7 +3,7 @@ import { X } from 'lucide-vue-next';
 import type { CookLine, RecipeView } from '~/composables/useCook';
 import type { ItemId, LocalDate } from '~~/types/pantry';
 import FractionChips from '~/components/cook/FractionChips.vue';
-import { formatAmount, parseAmount } from '~~/utils/pantry';
+import { atHomeText, formatAmount, parseAmount } from '~~/utils/pantry';
 const props = defineProps<{ recipe: RecipeView | undefined; initialDate?: LocalDate }>();
 const open = defineModel<boolean>('open', { required: true });
 const cook = useCook();
@@ -27,7 +27,7 @@ function choose(index: number, id: string) {
 function unitHint(line: CookLine): string {
   const qty = line.status.ingredient.qty;
   const item = itemFor(line);
-  if (!qty || !item || qty.unit === item.unit) return '';
+  if (!qty || !item || item.staple || qty.unit === item.unit) return '';
   return `Recipe says ${formatAmount(qty.amount, qty.unit)}${qty.unit === 'count' ? ' pcs' : ''}. Enter how many ${item.unit === 'gram' ? 'grams' : 'pieces'} you used.`;
 }
 const selected = computed(() => lines.value.filter((line) => line.include && line.item_id).length);
@@ -73,7 +73,7 @@ async function confirm() {
                 line.status.ingredient.name
               }}</label>
               <Input
-                v-if="itemFor(line) || choices(line).length"
+                v-if="itemFor(line) ? !itemFor(line)!.staple : choices(line).length"
                 :id="`cook-qty-${index}`"
                 v-model="line.qty"
                 :aria-label="`Quantity of ${line.status.ingredient.name}`"
@@ -91,7 +91,7 @@ async function confirm() {
               >
             </div>
             <FractionChips
-              v-if="active === index && line.include && itemFor(line)?.unit === 'count'"
+              v-if="active === index && line.include && itemFor(line)?.unit === 'count' && !itemFor(line)?.staple"
               :label="`Fractions of ${line.status.ingredient.name}`"
               class="mt-2 justify-end"
               @pick="line.qty = $event" />
@@ -103,18 +103,14 @@ async function confirm() {
               @change="choose(index, ($event.target as HTMLSelectElement).value)">
               <option value="">Choose the item to use…</option>
               <option v-for="choice in choices(line)" :key="choice.id" :value="choice.id">
-                {{ choice.name }} · {{ formatAmount(view.byId(choice.id)?.amount ?? 0, choice.unit) }} at home
+                {{ choice.name }} · {{ atHomeText(view.byId(choice.id) ?? choice) }}
               </option>
             </select>
             <p class="mt-1 pl-[1.875rem] text-xs text-muted-foreground">
               <template v-if="itemFor(line)"
                 ><template v-if="itemFor(line)!.name !== line.status.ingredient.name"
                   >{{ itemFor(line)!.name }} · </template
-                >{{
-                  itemFor(line)!.amount > 0
-                    ? `${formatAmount(itemFor(line)!.amount, itemFor(line)!.unit)} at home`
-                    : 'None at home'
-                }}</template
+                >{{ atHomeText(itemFor(line)!) }}</template
               ><template v-else-if="choices(line).length">Choose a match, or leave it unchecked.</template
               ><template v-else>Not tracked at home, nothing to take.</template>
             </p>

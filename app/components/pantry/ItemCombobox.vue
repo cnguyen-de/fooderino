@@ -10,7 +10,7 @@ import {
 } from 'radix-vue';
 import { Link2, Plus } from 'lucide-vue-next';
 import type { PantryItem } from '~~/types/pantry';
-import { formatAmount } from '~~/utils/pantry';
+import { atHomeText } from '~~/utils/pantry';
 const props = withDefaults(
   defineProps<{
     modelValue: string;
@@ -81,7 +81,7 @@ function select(value: unknown) {
             class="flex cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-sm outline-none data-[highlighted]:bg-muted"
             ><span class="truncate">{{ option.item.name }}</span
             ><span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{
-              option.item.amount > 0 ? `${formatAmount(option.item.amount, option.item.unit)} at home` : 'none at home'
+              atHomeText(option.item)
             }}</span></ComboboxItem
           >
           <ComboboxItem

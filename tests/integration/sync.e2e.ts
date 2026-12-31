@@ -357,6 +357,18 @@ describe('two devices through PostgREST, RLS and Realtime', () => {
     expect([...A.notices, ...B.notices].filter((n) => n.item_id === id)).toEqual([]);
   });
 
+  it('a staple reaches B, and B using it up lists it for both', async () => {
+    const id = (await A.ops.createItem({ name: 'Garlic', amount: 1, staple: true }))!;
+    await A.engine.sync('full');
+    await B.engine.sync('full');
+    expect(await B.item(id)).toMatchObject({ staple: true, amount: 1 });
+
+    await B.ops.useUp(id);
+    await B.engine.sync('full');
+    await A.engine.sync('full');
+    for (const d of [A, B]) expect(await d.item(id)).toMatchObject({ staple: true, amount: 0, to_buy: 1 });
+  });
+
   it("A's ingredient entries reach B with their deduction; an outsider can neither read nor write them", async () => {
     const tofu = (await A.ops.createItem({ name: 'Tofu', amount: 2 }))!;
     await A.engine.sync('full');
